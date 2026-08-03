@@ -27,6 +27,14 @@ jobs:
       - run: dart format --set-exit-if-changed .
       - run: dart analyze --fatal-infos --fatal-warnings
       - run: dart run melos run test
+      - run: dart pub publish --dry-run
+        working-directory: packages/tiktok_login_platform_interface
+      - run: dart pub publish --dry-run
+        working-directory: packages/tiktok_login_android
+      - run: dart pub publish --dry-run
+        working-directory: packages/tiktok_login_ios
+      - run: dart pub publish --dry-run
+        working-directory: packages/tiktok_login
 
   android:
     runs-on: ubuntu-latest
@@ -43,6 +51,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: ./gradlew :tiktok_login_android:testDebugUnitTest :tiktok_login_android:lintDebug --no-daemon
+        working-directory: packages/tiktok_login/example/android
       - run: flutter build apk --debug
         working-directory: packages/tiktok_login/example
 
