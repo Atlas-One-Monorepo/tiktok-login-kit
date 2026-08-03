@@ -1,0 +1,3 @@
+// Replace these non-production values with the identifiers registered in TikTok Developer Center.
+TIKTOK_CLIENT_KEY=tiktok.example.client
+TIKTOK_REDIRECT_HOST=example.invalid

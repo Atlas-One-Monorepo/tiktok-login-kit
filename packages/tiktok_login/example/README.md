@@ -1,0 +1,14 @@
+# tiktok_login example
+
+The example initializes Login Kit, creates a one-time backend attempt, authorizes with TikTok, and hands the code plus PKCE verifier directly to the backend without displaying or logging either value.
+
+Run with matching identifiers from TikTok Developer Center:
+
+```sh
+flutter run \
+  --dart-define=TIKTOK_CLIENT_KEY=your-client-key \
+  --dart-define=TIKTOK_REDIRECT_URI=https://login.example.com/tiktok/callback \
+  --dart-define=BACKEND_BASE_URL=https://api.example.com/
+```
+
+Also replace the non-production native placeholders in Android Gradle configuration and `ios/Flutter/TikTokLogin.example.xcconfig`. Configure the matching App Link/Universal Link files on your HTTPS domain. The backend API contract is documented at `docs/backend-handoff.md` in the repository root.
