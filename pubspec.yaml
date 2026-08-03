@@ -1,0 +1,26 @@
+name: tiktok_login_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.12.0
+
+workspace:
+  - packages/tiktok_login
+  - packages/tiktok_login/example
+  - packages/tiktok_login_platform_interface
+  - packages/tiktok_login_android
+  - packages/tiktok_login_ios
+
+dev_dependencies:
+  flutter:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  melos: 8.2.2
+  pigeon: 27.3.0
+
+melos:
+  scripts:
+    format: dart format --set-exit-if-changed .
+    analyze: melos exec --fail-fast -- "flutter analyze --fatal-infos --fatal-warnings"
+    test: melos exec --fail-fast --dir-exists=test -- "flutter test"
+    pigeon: ./tool/generate_pigeon.sh
