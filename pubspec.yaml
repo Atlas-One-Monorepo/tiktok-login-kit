@@ -21,6 +21,6 @@ dev_dependencies:
 melos:
   scripts:
     format: dart format --set-exit-if-changed .
-    analyze: melos exec --fail-fast -- "flutter analyze --fatal-infos --fatal-warnings"
-    test: melos exec --fail-fast --dir-exists=test -- "flutter test"
+    analyze: dart run melos exec --concurrency=1 --fail-fast -- "flutter analyze --fatal-infos --fatal-warnings"
+    test: dart run melos exec --concurrency=1 --fail-fast --dir-exists=test -- "flutter test"
     pigeon: ./tool/generate_pigeon.sh

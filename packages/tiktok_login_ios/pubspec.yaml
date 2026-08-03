@@ -13,6 +13,7 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
+  meta: ^1.18.0
   tiktok_login_platform_interface: ^1.0.0
 
 dev_dependencies:

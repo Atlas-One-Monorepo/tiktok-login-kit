@@ -8,7 +8,7 @@ The package starts an app-first authorization flow with the official native SDK,
 
 - `tiktok_login`: app-facing API.
 - `tiktok_login_platform_interface`: shared platform contract.
-- `tiktok_login_android`: endorsed Android implementation using OpenSDK 2.3.1.
+- `tiktok_login_android`: endorsed Android implementation using OpenSDK 2.4.0.
 - `tiktok_login_ios`: endorsed iOS implementation using OpenSDK 2.5.0.
 
 Supported versions are Android 24+, iOS 13+, Flutter 3.44+, and Dart 3.12+.
@@ -42,7 +42,21 @@ Send `exchangeData` immediately to your own HTTPS backend. Do not print, seriali
 
 ## Platform setup
 
-Android requires the package name and SHA-256 fingerprints registered in TikTok Developer Center, plus a narrow verified HTTPS App Link matching the redirect exactly. iOS requires the Bundle ID, `TikTokClientKey`, the client-key URL scheme, `snssdk1233` and `snssdk1180` query schemes, and an Associated Domain matching the Universal Link.
+Android requires the official TikTok Maven repository in the host project's `android/build.gradle` or `android/build.gradle.kts`:
+
+```kotlin
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven {
+            url = uri("https://artifact.bytedance.com/repository/AwemeOpenSDK")
+        }
+    }
+}
+```
+
+Register the Android package name and SHA-256 fingerprints in TikTok Developer Center, then add a narrow verified HTTPS App Link matching the redirect exactly. iOS requires the Bundle ID, `TikTokClientKey`, the client-key URL scheme, `snssdk1233` and `snssdk1180` query schemes, and an Associated Domain matching the Universal Link.
 
 The example uses non-production placeholders. Real identifiers must agree across Dart, native configuration, TikTok Developer Center, `assetlinks.json`, and `apple-app-site-association`.
 

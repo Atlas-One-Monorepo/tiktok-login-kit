@@ -11,4 +11,4 @@ flutter run \
   --dart-define=BACKEND_BASE_URL=https://api.example.com/
 ```
 
-Also replace the non-production native placeholders in Android Gradle configuration and `ios/Flutter/TikTokLogin.example.xcconfig`. Configure the matching App Link/Universal Link files on your HTTPS domain. The backend API contract is documented at `docs/backend-handoff.md` in the repository root.
+The example already declares TikTok's official Maven repository. Replace the non-production native placeholders in Android Gradle configuration and `ios/Flutter/TikTokLogin.example.xcconfig`. Configure the matching App Link/Universal Link files on your HTTPS domain. The backend API contract is documented at `docs/backend-handoff.md` in the repository root.
