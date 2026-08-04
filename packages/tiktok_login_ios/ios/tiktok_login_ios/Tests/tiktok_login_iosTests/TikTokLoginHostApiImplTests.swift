@@ -1,4 +1,5 @@
 import XCTest
+import TikTokOpenAuthSDK
 @testable import tiktok_login_ios
 
 final class TikTokLoginHostApiImplTests: XCTestCase {

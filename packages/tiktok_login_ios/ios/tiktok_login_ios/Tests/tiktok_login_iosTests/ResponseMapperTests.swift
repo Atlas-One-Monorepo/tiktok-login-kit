@@ -1,8 +1,9 @@
 import XCTest
+import TikTokOpenAuthSDK
 @testable import tiktok_login_ios
 
 final class ResponseMapperTests: XCTestCase {
-  func testMapsMatchingSuccess() {
+  func testMapsMatchingSuccess() throws {
     let result = try XCTUnwrap(ResponseMapper.map(
       SdkAuthorizationResponse(
         authorizationCode: "code",
