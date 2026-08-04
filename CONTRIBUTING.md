@@ -10,3 +10,5 @@ dart run melos run test
 ```
 
 Commit the schema and all four generated Pigeon outputs together. Generated Dart/native pairs must remain inside their platform package. Never add client secrets, token exchange, credential logging, wildcard callbacks, or persistent authorization state.
+
+The maintained Android example enables strict Gradle dependency verification with the generated `packages/tiktok_login/example/android/gradle/verification-metadata.xml`. Generate or refresh its SHA-256 entries with Gradle; do not hand-author checksums. Downstream applications own their host dependency-verification metadata and must review/pin their resolved graph; a published plugin cannot impose this file on a consuming app.
