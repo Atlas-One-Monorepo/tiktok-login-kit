@@ -101,6 +101,36 @@ class TikTokSdkAdapterTest {
     }
 
     @Test
+    fun `uses raw callback state only when SDK response state is empty`() {
+        val activity = mockk<Activity>()
+        val authApi = mockk<AuthApi>()
+        val intent = mockk<Intent>()
+        val uri = mockk<Uri>()
+        every { intent.data } returns uri
+        every { uri.toString() } returns
+            "https://example.com/callback?error=server_error&state=state"
+        every { uri.getQueryParameters("state") } returns listOf("state")
+        val authResponse = mockk<AuthResponse>()
+        every {
+            authApi.getAuthResponseFromIntent(intent, "https://example.com/callback")
+        } returns authResponse
+        every { authResponse.authCode } returns ""
+        every { authResponse.state } returns ""
+        every { authResponse.grantedPermissions } returns ""
+        every { authResponse.authError } returns "server_error"
+        every { authResponse.authErrorDescription } returns null
+        every { authResponse.errorCode } returns -4
+
+        val response = DefaultTikTokSdkAdapter(authApiFactory = { authApi }).parseResponse(
+            activity,
+            intent,
+            "https://example.com/callback",
+        )
+
+        assertEquals("state", response?.state)
+    }
+
+    @Test
     fun `recognizes native SDK response extras but ignores unrelated intents`() {
         val nativeIntent = mockk<Intent>()
         every { nativeIntent.data } returns null

@@ -160,29 +160,28 @@ internal class TikTokLoginHostApiImpl(
             CallbackValidator.matches(current.expectedRedirectUri, data)
         val isNativeResponse = data == null && adapter.isPotentialCallback(intent)
         if (data == null && !isNativeResponse) return@call false
-        if (data != null && !isMatchingUri) {
-            completePending(
-                ResponseMapper.map(
-                    response = null,
-                    expectedState = current.expectedState,
-                    codeVerifier = current.codeVerifier,
-                    callbackMatched = false,
-                ),
-            )
-            return@call true
-        }
+        if (data != null && !isMatchingUri) return@call false
+        val callbackState = data?.let(CallbackValidator::callbackState)
+        if (data != null &&
+            !CallbackValidator.stateMatches(current.expectedState, callbackState)
+        ) return@call false
 
         val response = adapter.parseResponse(
             currentActivity,
             intent,
             current.expectedRedirectUri,
         )
+        val trustedState = response?.state ?: callbackState
+        if (!CallbackValidator.stateMatches(current.expectedState, trustedState)) {
+            return@call false
+        }
+
         val result = ResponseMapper.map(
             response = response,
             expectedState = current.expectedState,
             codeVerifier = current.codeVerifier,
             callbackMatched = true,
-        )
+        ) ?: ResponseMapper.callbackMismatch()
         completePending(result)
         true
     }

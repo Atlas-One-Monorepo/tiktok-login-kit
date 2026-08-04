@@ -2,6 +2,8 @@ package dev.lleo132.tiktok_login_android
 
 import android.net.Uri
 import java.net.URI
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 import java.util.Locale
 
 internal object CallbackValidator {
@@ -36,10 +38,33 @@ internal object CallbackValidator {
         return expectedPath == callbackPath
     }
 
+    internal fun stateMatches(expectedState: String, returnedState: String?): Boolean {
+        if (expectedState.isEmpty() || returnedState.isNullOrEmpty()) return false
+        val expectedBytes = expectedState.toByteArray(StandardCharsets.UTF_8)
+        val returnedBytes = returnedState.toByteArray(StandardCharsets.UTF_8)
+        if (expectedBytes.size > MAX_STATE_BYTES || returnedBytes.size > MAX_STATE_BYTES) {
+            return false
+        }
+        return MessageDigest.isEqual(expectedBytes, returnedBytes)
+    }
+
+    internal fun callbackState(uri: Uri?): String? = runCatching {
+        val callback = uri ?: return@runCatching null
+        URI(callback.toString())
+        val states = callback.getQueryParameters(STATE_QUERY_PARAMETER)
+        if (states.size != 1) return@runCatching null
+        states.single()
+    }.getOrNull()?.takeIf {
+        it.isNotEmpty() && it.toByteArray(StandardCharsets.UTF_8).size <= MAX_STATE_BYTES
+    }
+
     private fun isSecureHttpUri(uri: URI): Boolean =
         uri.scheme?.lowercase(Locale.ROOT) == "https" && uri.host != null
 
     private fun hasUserInfo(uri: URI): Boolean = uri.userInfo != null
 
     private fun effectivePort(uri: URI): Int = if (uri.port == -1) 443 else uri.port
+
+    private const val MAX_STATE_BYTES = 512
+    private const val STATE_QUERY_PARAMETER = "state"
 }

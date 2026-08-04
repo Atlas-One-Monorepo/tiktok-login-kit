@@ -29,12 +29,12 @@ class ResponseMapperTest {
         )
 
         expected.forEach { (oauthError, nativeError) ->
-            val result = ResponseMapper.map(
+            val result = requireNotNull(ResponseMapper.map(
                 response = response(oauthError = oauthError, numericErrorCode = -4),
                 expectedState = "state",
                 codeVerifier = "verifier",
                 callbackMatched = true,
-            )
+            ))
 
             assertEquals(FAILURE, result.status, oauthError)
             assertEquals(nativeError, result.error, oauthError)
@@ -43,12 +43,12 @@ class ResponseMapperTest {
 
     @Test
     fun `maps cancellation only when OAuth error is absent`() {
-        val result = ResponseMapper.map(
+        val result = requireNotNull(ResponseMapper.map(
             response = response(numericErrorCode = -3),
             expectedState = "state",
             codeVerifier = "verifier",
             callbackMatched = true,
-        )
+        ))
 
         assertEquals(CANCELLED, result.status)
         assertNull(result.error)
@@ -56,7 +56,7 @@ class ResponseMapperTest {
     }
 
     @Test
-    fun `maps SDK cancellation without requiring state`() {
+    fun `does not map SDK cancellation without matching state`() {
         val result = ResponseMapper.map(
             response = response(
                 authorizationCode = null,
@@ -69,6 +69,22 @@ class ResponseMapperTest {
             callbackMatched = true,
         )
 
+        assertNull(result)
+    }
+
+    @Test
+    fun `maps matching state cancellation`() {
+        val result = requireNotNull(ResponseMapper.map(
+            response = response(
+                authorizationCode = null,
+                oauthError = "access_denied",
+                numericErrorCode = -3,
+            ),
+            expectedState = "state",
+            codeVerifier = "verifier",
+            callbackMatched = true,
+        ))
+
         assertEquals(CANCELLED, result.status)
         assertNull(result.error)
         assertNull(result.authorizationCode)
@@ -76,12 +92,12 @@ class ResponseMapperTest {
 
     @Test
     fun `maps unknown numeric errors to unknown failure`() {
-        val result = ResponseMapper.map(
+        val result = requireNotNull(ResponseMapper.map(
             response = response(numericErrorCode = 12345),
             expectedState = "state",
             codeVerifier = "verifier",
             callbackMatched = true,
-        )
+        ))
 
         assertEquals(FAILURE, result.status)
         assertEquals(NativeLoginError.UNKNOWN, result.error)
@@ -89,14 +105,14 @@ class ResponseMapperTest {
 
     @Test
     fun `returns a sorted stable scope list on success`() {
-        val result = ResponseMapper.map(
+        val result = requireNotNull(ResponseMapper.map(
             response = response(
                 grantedScopes = setOf("video.list", "user.info.basic"),
             ),
             expectedState = "state",
             codeVerifier = "verifier",
             callbackMatched = true,
-        )
+        ))
 
         assertEquals(SUCCESS, result.status)
         assertEquals(listOf("user.info.basic", "video.list"), result.grantedScopes)
@@ -106,12 +122,12 @@ class ResponseMapperTest {
 
     @Test
     fun `redacts malformed success and state mismatch`() {
-        val malformed = ResponseMapper.map(
+        val malformed = requireNotNull(ResponseMapper.map(
             response = response(authorizationCode = null),
             expectedState = "state",
             codeVerifier = "verifier",
             callbackMatched = true,
-        )
+        ))
         val mismatch = ResponseMapper.map(
             response = response(state = "other-state"),
             expectedState = "state",
@@ -119,7 +135,7 @@ class ResponseMapperTest {
             callbackMatched = true,
         )
 
-        listOf(malformed, mismatch).forEach { result ->
+        listOf(malformed).forEach { result ->
             assertEquals(FAILURE, result.status)
             assertEquals(NativeLoginError.CALLBACK_MISMATCH, result.error)
             assertNull(result.authorizationCode)
@@ -127,10 +143,11 @@ class ResponseMapperTest {
             assertNull(result.state)
             assertTrue(result.grantedScopes.isEmpty())
         }
+        assertNull(mismatch)
     }
 
     @Test
-    fun `rejects an unrelated URI before mapping`() {
+    fun `does not map an unrelated URI before state authentication`() {
         val result = ResponseMapper.map(
             response = response(),
             expectedState = "state",
@@ -138,10 +155,7 @@ class ResponseMapperTest {
             callbackMatched = false,
         )
 
-        assertEquals(FAILURE, result.status)
-        assertEquals(NativeLoginError.CALLBACK_MISMATCH, result.error)
-        assertNull(result.authorizationCode)
-        assertNull(result.codeVerifier)
+        assertNull(result)
     }
 
     private fun response(

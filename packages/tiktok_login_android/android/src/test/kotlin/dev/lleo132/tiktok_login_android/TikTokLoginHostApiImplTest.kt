@@ -112,7 +112,7 @@ class TikTokLoginHostApiImplTest {
     }
 
     @Test
-    fun `fails a pending request closed on a mismatched callback URI`() {
+    fun `ignores a mismatched callback URI and preserves pending authorization`() {
         val adapter = FakeSdkAdapter()
         val host = host(adapter)
         host.setActivity(activity)
@@ -120,17 +120,21 @@ class TikTokLoginHostApiImplTest {
         val results = mutableListOf<NativeAuthorizationResult>()
         host.authorize(request()) { result -> results += result.getOrThrow() }
 
-        val unrelated = callbackIntent("https://evil.example/callback?code=secret")
+        val unrelated = callbackIntent("https://evil.example/callback?code=secret&state=state")
 
-        assertTrue(host.handleIntent(unrelated))
-        assertEquals(NativeLoginError.CALLBACK_MISMATCH, results.single().error)
-        assertNull(results.single().authorizationCode)
-        assertNull(results.single().codeVerifier)
+        assertFalse(host.handleIntent(unrelated))
+        assertTrue(results.isEmpty())
         assertEquals(0, adapter.parseCalls)
+
+        adapter.nextResponse = adapter.successResponse()
+        assertTrue(host.handleIntent(callbackIntent(
+            "https://example.com/callback?code=secret&state=state",
+        )))
+        assertEquals(NativeAuthorizationStatus.SUCCESS, results.single().status)
     }
 
     @Test
-    fun `turns state mismatch into a credential-free callback failure`() {
+    fun `ignores a state mismatch and preserves pending authorization`() {
         val adapter = FakeSdkAdapter()
         val host = host(adapter)
         host.setActivity(activity)
@@ -139,14 +143,142 @@ class TikTokLoginHostApiImplTest {
         host.authorize(request()) { result -> results += result.getOrThrow() }
         adapter.nextResponse = adapter.successResponse(state = "wrong-state")
 
-        assertTrue(
+        assertFalse(
             host.handleIntent(callbackIntent("https://example.com/callback?code=secret")),
         )
+
+        assertTrue(results.isEmpty())
+
+        adapter.nextResponse = adapter.successResponse()
+        assertTrue(host.handleIntent(callbackIntent(
+            "https://example.com/callback?code=secret&state=state",
+        )))
+        assertEquals(NativeAuthorizationStatus.SUCCESS, results.single().status)
+    }
+
+    @Test
+    fun `forged and stale callbacks cannot consume pending authorization`() {
+        val adapter = FakeSdkAdapter(nativeCallback = true)
+        val host = host(adapter)
+        host.setActivity(activity)
+        host.initialize(configuration())
+        val results = mutableListOf<NativeAuthorizationResult>()
+        host.authorize(request()) { results += it.getOrThrow() }
+
+        adapter.nextResponse = adapter.errorResponse(state = null)
+        assertFalse(host.handleIntent(nativeCallbackIntent()))
+        assertFalse(host.handleIntent(
+            callbackIntent("https://evil.example/callback?state=state"),
+        ))
+        assertFalse(host.handleIntent(
+            callbackIntent("https://example.com/callback?error=server_error"),
+        ))
+        assertFalse(host.handleIntent(
+            callbackIntent("https://example.com/callback?error=server_error&state=stale"),
+        ))
+        assertTrue(results.isEmpty())
+
+        adapter.nextResponse = adapter.successResponse(state = "state")
+        assertTrue(host.handleIntent(
+            callbackIntent("https://example.com/callback?code=value&state=state"),
+        ))
+        assertEquals(NativeAuthorizationStatus.SUCCESS, results.single().status)
+    }
+
+    @Test
+    fun `URI state cannot be bypassed by an SDK response state`() {
+        val adapter = FakeSdkAdapter()
+        val host = host(adapter)
+        host.setActivity(activity)
+        host.initialize(configuration())
+        val results = mutableListOf<NativeAuthorizationResult>()
+        host.authorize(request()) { results += it.getOrThrow() }
+        adapter.nextResponse = adapter.successResponse(state = "state")
+
+        assertFalse(host.handleIntent(callbackIntent(
+            "https://example.com/callback?code=value",
+        )))
+        assertFalse(host.handleIntent(callbackIntent(
+            "https://example.com/callback?code=value&state=stale",
+        )))
+        assertTrue(results.isEmpty())
+
+        assertTrue(host.handleIntent(callbackIntent(
+            "https://example.com/callback?code=value&state=state",
+        )))
+        assertEquals(NativeAuthorizationStatus.SUCCESS, results.single().status)
+    }
+
+    @Test
+    fun `matching state SDK cancellation and error are terminal`() {
+        val adapter = FakeSdkAdapter()
+        val host = host(adapter)
+        host.setActivity(activity)
+        host.initialize(configuration())
+        val cancelled = mutableListOf<NativeAuthorizationResult>()
+        host.authorize(request()) { cancelled += it.getOrThrow() }
+        adapter.nextResponse = adapter.errorResponse(state = "state", numericErrorCode = -3)
+
+        assertTrue(host.handleIntent(callbackIntent(
+            "https://example.com/callback?error=access_denied&state=state",
+        )))
+        assertEquals(NativeAuthorizationStatus.CANCELLED, cancelled.single().status)
+
+        val failed = mutableListOf<NativeAuthorizationResult>()
+        host.authorize(request()) { failed += it.getOrThrow() }
+        adapter.nextResponse = adapter.errorResponse(state = "state")
+
+        assertTrue(host.handleIntent(callbackIntent(
+            "https://example.com/callback?error=server_error&state=state",
+        )))
+        assertEquals(NativeLoginError.SERVER, failed.single().error)
+    }
+
+    @Test
+    fun `authenticated malformed SDK response completes without credentials`() {
+        val adapter = FakeSdkAdapter()
+        val host = host(adapter)
+        host.setActivity(activity)
+        host.initialize(configuration())
+        val results = mutableListOf<NativeAuthorizationResult>()
+        host.authorize(request()) { results += it.getOrThrow() }
+        adapter.nextResponse = null
+
+        assertTrue(host.handleIntent(callbackIntent(
+            "https://example.com/callback?state=state",
+        )))
 
         assertEquals(NativeLoginError.CALLBACK_MISMATCH, results.single().error)
         assertNull(results.single().authorizationCode)
         assertNull(results.single().codeVerifier)
         assertNull(results.single().state)
+    }
+
+    @Test
+    fun `stale activity intent cannot consume a later authorization`() {
+        val adapter = FakeSdkAdapter()
+        val host = host(adapter)
+        host.setActivity(activity)
+        host.initialize(configuration())
+        val firstResults = mutableListOf<NativeAuthorizationResult>()
+        host.authorize(request()) { firstResults += it.getOrThrow() }
+        val stale = callbackIntent(
+            "https://example.com/callback?code=old&state=state",
+        )
+        adapter.nextResponse = adapter.successResponse()
+        assertTrue(host.handleIntent(stale))
+
+        val secondResults = mutableListOf<NativeAuthorizationResult>()
+        host.authorize(request(state = "new-state")) { secondResults += it.getOrThrow() }
+        adapter.nextResponse = adapter.successResponse(state = "state")
+        assertFalse(host.handleIntent(stale))
+        assertTrue(secondResults.isEmpty())
+
+        adapter.nextResponse = adapter.successResponse(state = "new-state")
+        assertTrue(host.handleIntent(callbackIntent(
+            "https://example.com/callback?code=new&state=new-state",
+        )))
+        assertEquals(NativeAuthorizationStatus.SUCCESS, secondResults.single().status)
     }
 
     @Test
@@ -205,7 +337,9 @@ class TikTokLoginHostApiImplTest {
         adapter.nextResponse = adapter.successResponse()
 
         assertTrue(
-            host.handleIntent(callbackIntent("https://example.com/callback")),
+            host.handleIntent(callbackIntent(
+                "https://example.com/callback?state=state",
+            )),
         )
         assertEquals(secondActivity, adapter.lastParseActivity)
         assertEquals(NativeAuthorizationStatus.SUCCESS, results.single().status)
@@ -261,10 +395,10 @@ class TikTokLoginHostApiImplTest {
         redirectUri = "https://example.com/callback",
     )
 
-    private fun request() = NativeAuthorizationRequest(
+    private fun request(state: String = "state") = NativeAuthorizationRequest(
         configuration = configuration(),
         scopes = listOf("user.info.basic"),
-        state = "state",
+        state = state,
     )
 
     private fun callbackIntent(url: String): Intent {
@@ -272,6 +406,15 @@ class TikTokLoginHostApiImplTest {
         val uri = mockk<Uri>()
         every { intent.data } returns uri
         every { uri.toString() } returns url
+        val query = url.substringAfter('?', missingDelimiterValue = "")
+        val states = if (query.isEmpty()) {
+            emptyList()
+        } else {
+            query.split('&')
+                .filter { it.substringBefore('=') == "state" }
+                .map { it.substringAfter('=', missingDelimiterValue = "") }
+        }
+        every { uri.getQueryParameters("state") } returns states
         return intent
     }
 
@@ -324,6 +467,19 @@ private class FakeSdkAdapter(
         oauthError = null,
         errorDescription = null,
         numericErrorCode = 0,
+        diagnosticId = null,
+    )
+
+    fun errorResponse(
+        state: String?,
+        numericErrorCode: Int = -4,
+    ) = SdkAuthorizationResponse(
+        authorizationCode = null,
+        state = state,
+        grantedScopes = emptySet(),
+        oauthError = if (numericErrorCode == -3) "access_denied" else "server_error",
+        errorDescription = null,
+        numericErrorCode = numericErrorCode,
         diagnosticId = null,
     )
 }

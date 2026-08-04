@@ -1,6 +1,10 @@
 package dev.lleo132.tiktok_login_android
 
+import android.net.Uri
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -91,5 +95,65 @@ class CallbackValidatorTest {
                 "https://example.com/callback-malicious",
             ),
         )
+    }
+
+    @Test
+    fun `matches state in constant time and rejects missing or oversized values`() {
+        assertTrue(CallbackValidator.stateMatches("state", "state"))
+        assertFalse(CallbackValidator.stateMatches("state", null))
+        assertFalse(CallbackValidator.stateMatches("state", ""))
+        assertFalse(CallbackValidator.stateMatches("state", "stale"))
+        assertFalse(CallbackValidator.stateMatches("state", "x".repeat(513)))
+    }
+
+    @Test
+    fun `extracts one bounded query state`() {
+        assertNull(CallbackValidator.callbackState(null))
+        assertNull(
+            CallbackValidator.callbackState(
+                callbackUri("https://example.com/callback", emptyList()),
+            ),
+        )
+        assertNull(
+            CallbackValidator.callbackState(
+                callbackUri("https://example.com/callback?state=", listOf("")),
+            ),
+        )
+        assertNull(
+            CallbackValidator.callbackState(
+                callbackUri(
+                    "https://example.com/callback?state=one&state=two",
+                    listOf("one", "two"),
+                ),
+            ),
+        )
+        assertNull(
+            CallbackValidator.callbackState(
+                callbackUri("https://example.com/callback?state=%ZZ", emptyList()),
+            ),
+        )
+        assertNull(
+            CallbackValidator.callbackState(
+                callbackUri(
+                    "https://example.com/callback?state=${"x".repeat(513)}",
+                    listOf("x".repeat(513)),
+                ),
+            ),
+        )
+        assertTrue(
+            CallbackValidator.callbackState(
+                callbackUri(
+                    "https://example.com/callback?code=value&state=state",
+                    listOf("state"),
+                ),
+            ) == "state",
+        )
+    }
+
+    private fun callbackUri(value: String, states: List<String>): Uri {
+        val uri = mockk<Uri>()
+        every { uri.toString() } returns value
+        every { uri.getQueryParameters("state") } returns states
+        return uri
     }
 }

@@ -1,7 +1,6 @@
 package dev.lleo132.tiktok_login_android
 
-import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
+import java.util.Locale
 
 internal object ResponseMapper {
     fun map(
@@ -9,12 +8,12 @@ internal object ResponseMapper {
         expectedState: String,
         codeVerifier: String,
         callbackMatched: Boolean,
-    ): NativeAuthorizationResult {
-        if (!callbackMatched || response == null || expectedState.isEmpty() || codeVerifier.isEmpty()) {
-            return callbackMismatch()
-        }
+    ): NativeAuthorizationResult? {
+        if (!callbackMatched || response == null || codeVerifier.isEmpty() ||
+            !CallbackValidator.stateMatches(expectedState, response.state)
+        ) return null
 
-        val oauthError = response.oauthError?.lowercase()
+        val oauthError = response.oauthError?.lowercase(Locale.ROOT)
         if (response.numericErrorCode == -3 &&
             (oauthError == null || oauthError == "access_denied")
         ) {
@@ -43,10 +42,6 @@ internal object ResponseMapper {
             -5 -> return failure(NativeLoginError.UNSUPPORTED, response)
             -4 -> return failure(NativeLoginError.PLATFORM, response)
             else -> return failure(NativeLoginError.UNKNOWN, response)
-        }
-
-        if (response.state.isNullOrEmpty() || !constantTimeEquals(response.state, expectedState)) {
-            return callbackMismatch()
         }
 
         val authorizationCode = response.authorizationCode
@@ -91,17 +86,10 @@ internal object ResponseMapper {
         diagnosticId = Sanitizer.diagnostic(response.diagnosticId),
     )
 
-    private fun callbackMismatch(): NativeAuthorizationResult = NativeAuthorizationResult(
+    internal fun callbackMismatch(): NativeAuthorizationResult = NativeAuthorizationResult(
         status = NativeAuthorizationStatus.FAILURE,
         grantedScopes = emptyList(),
         error = NativeLoginError.CALLBACK_MISMATCH,
     )
 
-    private fun constantTimeEquals(first: String?, second: String): Boolean {
-        if (first == null) return false
-        return MessageDigest.isEqual(
-            first.toByteArray(StandardCharsets.UTF_8),
-            second.toByteArray(StandardCharsets.UTF_8),
-        )
-    }
 }

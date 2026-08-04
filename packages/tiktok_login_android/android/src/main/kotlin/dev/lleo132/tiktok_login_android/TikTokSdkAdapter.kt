@@ -76,7 +76,8 @@ internal class DefaultTikTokSdkAdapter(
                 ?: return null
             SdkAuthorizationResponse(
                 authorizationCode = response.authCode,
-                state = response.state,
+                state = response.state?.takeIf { it.isNotEmpty() }
+                    ?: CallbackValidator.callbackState(intent.data),
                 grantedScopes = response.grantedPermissions
                     .split(',')
                     .asSequence()
