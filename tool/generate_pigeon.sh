@@ -17,6 +17,8 @@ dart run pigeon \
   --dart_out packages/tiktok_login_ios/lib/src/messages.g.dart \
   --swift_out packages/tiktok_login_ios/ios/tiktok_login_ios/Sources/tiktok_login_ios/Messages.g.swift
 
+dart run tool/redact_pigeon_output.dart
+
 dart format \
   pigeons/tiktok_login_api.dart \
   packages/tiktok_login_android/lib/src/messages.g.dart \

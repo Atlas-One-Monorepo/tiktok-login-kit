@@ -159,9 +159,7 @@ class NativeLoginConfiguration {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 
   @override
-  String toString() {
-    return 'NativeLoginConfiguration(clientKey: $clientKey, redirectUri: $redirectUri)';
-  }
+  String toString() => 'NativeLoginConfiguration(<redacted>)';
 }
 
 class NativeAuthorizationRequest {
@@ -214,9 +212,7 @@ class NativeAuthorizationRequest {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 
   @override
-  String toString() {
-    return 'NativeAuthorizationRequest(configuration: $configuration, scopes: $scopes, state: $state)';
-  }
+  String toString() => 'NativeAuthorizationRequest(<redacted>)';
 }
 
 class NativeAuthorizationResult {
@@ -309,9 +305,7 @@ class NativeAuthorizationResult {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 
   @override
-  String toString() {
-    return 'NativeAuthorizationResult(status: $status, authorizationCode: $authorizationCode, codeVerifier: $codeVerifier, state: $state, grantedScopes: $grantedScopes, error: $error, message: $message, platformCode: $platformCode, diagnosticId: $diagnosticId)';
-  }
+  String toString() => 'NativeAuthorizationResult(<redacted>)';
 }
 
 class _PigeonCodec extends StandardMessageCodec {

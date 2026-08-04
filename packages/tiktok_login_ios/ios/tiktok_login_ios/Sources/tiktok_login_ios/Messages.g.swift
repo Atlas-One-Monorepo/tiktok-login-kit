@@ -49,9 +49,9 @@ private func wrapError(_ error: Any) -> [Any?] {
     ]
   }
   return [
-    "\(error)",
-    "\(Swift.type(of: error))",
-    "Stacktrace: \(Thread.callStackSymbols)",
+    "platform",
+    "Native platform operation failed.",
+    nil,
   ]
 }
 
@@ -240,9 +240,7 @@ struct NativeLoginConfiguration: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: redirectUri, hasher: &hasher)
   }
 
-  public var description: String {
-    return "NativeLoginConfiguration(clientKey: \(String(describing: clientKey)), redirectUri: \(String(describing: redirectUri)))"
-  }
+  public var description: String { "NativeLoginConfiguration(<redacted>)" }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
@@ -285,9 +283,7 @@ struct NativeAuthorizationRequest: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: state, hasher: &hasher)
   }
 
-  public var description: String {
-    return "NativeAuthorizationRequest(configuration: \(String(describing: configuration)), scopes: \(String(describing: scopes)), state: \(String(describing: state)))"
-  }
+  public var description: String { "NativeAuthorizationRequest(<redacted>)" }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
@@ -360,9 +356,7 @@ struct NativeAuthorizationResult: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: diagnosticId, hasher: &hasher)
   }
 
-  public var description: String {
-    return "NativeAuthorizationResult(status: \(String(describing: status)), authorizationCode: \(String(describing: authorizationCode)), codeVerifier: \(String(describing: codeVerifier)), state: \(String(describing: state)), grantedScopes: \(String(describing: grantedScopes)), error: \(String(describing: error)), message: \(String(describing: message)), platformCode: \(String(describing: platformCode)), diagnosticId: \(String(describing: diagnosticId)))"
-  }
+  public var description: String { "NativeAuthorizationResult(<redacted>)" }
 }
 
 private class MessagesPigeonCodecReader: FlutterStandardReader {

@@ -24,6 +24,17 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: dart run tool/redact_pigeon_output.dart --self-test
+      - run: ./tool/generate_pigeon.sh
+      - run: dart run tool/redact_pigeon_output.dart --check
+      - run: |
+          ! rg -n \
+            '(toString|description).*(clientKey|redirectUri|authorizationCode|codeVerifier|state)|exception\.toString|getStackTraceString|Thread\.callStackSymbols|Stacktrace:' \
+            packages/tiktok_login_android/lib/src/messages.g.dart \
+            packages/tiktok_login_ios/lib/src/messages.g.dart \
+            packages/tiktok_login_android/android/src/main/kotlin/dev/lleo132/tiktok_login_android/Messages.g.kt \
+            packages/tiktok_login_ios/ios/tiktok_login_ios/Sources/tiktok_login_ios/Messages.g.swift
+      - run: git diff --exit-code
       - run: dart format --set-exit-if-changed .
       - run: dart analyze --fatal-infos --fatal-warnings
       - run: dart run melos run test

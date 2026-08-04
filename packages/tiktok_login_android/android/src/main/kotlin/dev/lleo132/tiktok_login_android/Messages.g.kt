@@ -28,9 +28,9 @@ private object MessagesPigeonUtils {
       )
     } else {
       listOf(
-        exception.javaClass.simpleName,
-        exception.toString(),
-        "Cause: " + exception.cause + ", Stacktrace: " + Log.getStackTraceString(exception)
+        "platform",
+        "Native platform operation failed.",
+        null
       )
     }
   }
@@ -261,9 +261,7 @@ data class NativeLoginConfiguration (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.redirectUri)
     return result
   }
-  override fun toString(): String {
-    return "NativeLoginConfiguration(clientKey=$clientKey, redirectUri=$redirectUri)"
-  }
+  override fun toString(): String = "NativeLoginConfiguration(<redacted>)"
 }
 
 /** Generated class from Pigeon that represents data sent in messages. */
@@ -306,9 +304,7 @@ data class NativeAuthorizationRequest (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.state)
     return result
   }
-  override fun toString(): String {
-    return "NativeAuthorizationRequest(configuration=$configuration, scopes=$scopes, state=$state)"
-  }
+  override fun toString(): String = "NativeAuthorizationRequest(<redacted>)"
 }
 
 /** Generated class from Pigeon that represents data sent in messages. */
@@ -375,9 +371,7 @@ data class NativeAuthorizationResult (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.diagnosticId)
     return result
   }
-  override fun toString(): String {
-    return "NativeAuthorizationResult(status=$status, authorizationCode=$authorizationCode, codeVerifier=$codeVerifier, state=$state, grantedScopes=$grantedScopes, error=$error, message=$message, platformCode=$platformCode, diagnosticId=$diagnosticId)"
-  }
+  override fun toString(): String = "NativeAuthorizationResult(<redacted>)"
 }
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
