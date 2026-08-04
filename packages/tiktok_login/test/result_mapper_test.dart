@@ -68,5 +68,26 @@ void main() {
     expect(sanitizeDiagnostic('https://example.com?code=secret'), isNull);
     expect(sanitizeDiagnostic('state=secret'), isNull);
     expect(sanitizeDiagnostic('safe-id'), 'safe-id');
+    expect(sanitizeMessage('Network unavailable.'), 'Network unavailable.');
+    expect(sanitizeMessage('line\u2028break'), isNull);
+  });
+
+  test('sanitizes failure messages and identifiers with shared policies', () {
+    final result =
+        mapPlatformResult(
+              PlatformAuthorizationResult(
+                status: PlatformAuthorizationStatus.failure,
+                error: PlatformLoginError.network,
+                message: 'Network unavailable.',
+                platformCode: 'request-123',
+                diagnosticId: 'bad/value',
+              ),
+              expectedState: 'state',
+            )
+            as TikTokLoginFailure;
+
+    expect(result.message, 'Network unavailable.');
+    expect(result.platformCode, 'request-123');
+    expect(result.diagnosticId, isNull);
   });
 }

@@ -168,6 +168,47 @@ void main() {
     expect(result.platformCode, isNull);
     expect(result.diagnosticId, isNull);
   });
+
+  test('sanitizes safe and malformed native failure diagnostics', () async {
+    hostApi.result = pigeon.NativeAuthorizationResult(
+      status: pigeon.NativeAuthorizationStatus.failure,
+      grantedScopes: const <String>['user.info.basic'],
+      error: pigeon.NativeLoginError.network,
+      message: 'Network unavailable.',
+      platformCode: 'request-123',
+      diagnosticId: 'https://secret.example/callback',
+    );
+
+    final result = await platform.authorize(_request());
+
+    expect(result.message, 'Network unavailable.');
+    expect(result.platformCode, 'request-123');
+    expect(result.diagnosticId, isNull);
+    expect(result.grantedScopes, isEmpty);
+  });
+
+  test('redacts configuration PlatformException to a safe code only', () async {
+    hostApi.controlError = PlatformException(
+      code: 'state=secret',
+      message: 'state=secret',
+      details: 'https://secret.example/callback',
+    );
+
+    expect(
+      () => platform.initialize(
+        const PlatformLoginConfiguration(
+          clientKey: 'client-key',
+          redirectUri: 'https://example.com/callback',
+        ),
+      ),
+      throwsA(
+        isA<PlatformException>()
+            .having((error) => error.code, 'code', 'platform')
+            .having((error) => error.message, 'message', isNull)
+            .having((error) => error.details, 'details', isNull),
+      ),
+    );
+  });
 }
 
 PlatformAuthorizationRequest _request() => PlatformAuthorizationRequest(
@@ -187,10 +228,15 @@ final class _FakeHostApi extends pigeon.TikTokLoginHostApi {
     grantedScopes: const <String>[],
   );
   Object? authorizationError;
+  Object? controlError;
   bool debugLoggingEnabled = false;
 
   @override
   Future<void> initialize(pigeon.NativeLoginConfiguration configuration) async {
+    final error = controlError;
+    if (error != null) {
+      throw error;
+    }
     initialized = configuration;
   }
 

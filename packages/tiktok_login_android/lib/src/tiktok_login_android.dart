@@ -75,9 +75,9 @@ final class TikTokLoginAndroid extends TikTokLoginPlatform {
           ? List<String>.unmodifiable(result.grantedScopes)
           : const <String>[],
       error: _mapError(result.error),
-      message: _sanitize(result.message, maxLength: 256),
-      platformCode: _sanitize(result.platformCode),
-      diagnosticId: _sanitize(result.diagnosticId),
+      message: sanitizeMessage(result.message),
+      platformCode: sanitizeIdentifier(result.platformCode),
+      diagnosticId: sanitizeIdentifier(result.diagnosticId),
     );
   }
 
@@ -116,27 +116,7 @@ bool _hasValidSuccessPayload(pigeon.NativeAuthorizationResult result) {
 }
 
 PlatformException _redactedPlatformException(PlatformException error) =>
-    PlatformException(code: _sanitize(error.code) ?? 'platform');
-
-String? _sanitize(String? value, {int maxLength = 128}) {
-  if (value == null || value.isEmpty || value.length > maxLength) {
-    return null;
-  }
-  final lower = value.toLowerCase();
-  const forbidden = <String>[
-    '://',
-    'code=',
-    'state=',
-    'code_verifier',
-    'access_token',
-    'refresh_token',
-  ];
-  if (forbidden.any(lower.contains) ||
-      value.runes.any((rune) => rune < 0x20 || rune == 0x7f)) {
-    return null;
-  }
-  return value;
-}
+    PlatformException(code: sanitizeIdentifier(error.code) ?? 'platform');
 
 PlatformAuthorizationStatus _mapStatus(
   pigeon.NativeAuthorizationStatus status,

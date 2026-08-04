@@ -65,6 +65,7 @@ The example uses non-production placeholders. Real identifiers must agree across
 - OAuth state is generated with 32 cryptographically secure random bytes and checked natively and in Dart.
 - PKCE uses S256 through the official SDK. The verifier lives only in memory for the pending request.
 - One authorization may be pending. Timeout, cancellation, and duplicate callbacks complete at most once.
+- `authorizationTimeout` must be positive and is capped at 30 minutes; the backend attempt TTL must not exceed the configured timeout.
 - Redirect host, port, and path are compared exactly; prefix matching is not used.
 - Release/profile logging remains disabled and debug logs exclude credentials, verifier, state, and callback URLs.
 - Process death is fail-closed: stale callbacks are dropped and no authorization material is restored.

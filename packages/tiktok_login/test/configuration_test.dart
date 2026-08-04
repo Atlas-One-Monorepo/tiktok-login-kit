@@ -66,5 +66,29 @@ void main() {
         throwsA(isA<TikTokLoginException>()),
       );
     });
+
+    test('accepts the maximum timeout and rejects one microsecond above it', () {
+      final configuration = LoginConfiguration.validate(
+        clientKey: 'client',
+        redirectUri: Uri.parse('https://example.com/callback'),
+        authorizationTimeout: const Duration(minutes: 30),
+      );
+      expect(configuration.authorizationTimeout, const Duration(minutes: 30));
+
+      expect(
+        () => LoginConfiguration.validate(
+          clientKey: 'client',
+          redirectUri: Uri.parse('https://example.com/callback'),
+          authorizationTimeout: const Duration(minutes: 30, microseconds: 1),
+        ),
+        throwsA(
+          isA<TikTokLoginException>().having(
+            (error) => error.message,
+            'message',
+            'authorizationTimeout must be greater than zero and at most 30 minutes.',
+          ),
+        ),
+      );
+    });
   });
 }

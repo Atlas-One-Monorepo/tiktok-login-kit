@@ -31,10 +31,12 @@ final class LoginConfiguration {
         'or fragment.',
       );
     }
-    if (authorizationTimeout <= Duration.zero) {
+    if (authorizationTimeout <= Duration.zero ||
+        authorizationTimeout > maximumAuthorizationTimeout) {
       throw const TikTokLoginException(
         TikTokLoginError.invalidConfiguration,
-        'authorizationTimeout must be greater than zero.',
+        'authorizationTimeout must be greater than zero and at most 30 '
+        'minutes.',
       );
     }
     final normalized = redirectUri.replace(
@@ -43,6 +45,8 @@ final class LoginConfiguration {
     );
     return LoginConfiguration._(clientKey, normalized, authorizationTimeout);
   }
+
+  static const maximumAuthorizationTimeout = Duration(minutes: 30);
 
   final String clientKey;
   final Uri redirectUri;

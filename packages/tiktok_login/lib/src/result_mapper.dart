@@ -15,9 +15,9 @@ TikTokLoginResult mapPlatformResult(
     case PlatformAuthorizationStatus.failure:
       return TikTokLoginFailure(
         error: _mapError(result.error),
-        message: sanitizeDiagnostic(result.message, maxLength: 256),
-        platformCode: sanitizeDiagnostic(result.platformCode),
-        diagnosticId: sanitizeDiagnostic(result.diagnosticId),
+        message: sanitizeMessage(result.message),
+        platformCode: sanitizeIdentifier(result.platformCode),
+        diagnosticId: sanitizeIdentifier(result.diagnosticId),
       );
     case PlatformAuthorizationStatus.success:
       final code = result.authorizationCode;
@@ -45,27 +45,7 @@ TikTokLoginResult mapPlatformResult(
   }
 }
 
-String? sanitizeDiagnostic(String? value, {int maxLength = 128}) {
-  if (value == null || value.isEmpty || value.length > maxLength) {
-    return null;
-  }
-  final lower = value.toLowerCase();
-  const forbidden = <String>[
-    '://',
-    'code=',
-    'state=',
-    'code_verifier',
-    'access_token',
-    'refresh_token',
-    '\n',
-    '\r',
-  ];
-  if (forbidden.any(lower.contains) ||
-      value.runes.any((value) => value < 0x20 || value == 0x7f)) {
-    return null;
-  }
-  return value;
-}
+String? sanitizeDiagnostic(String? value) => sanitizeIdentifier(value);
 
 TikTokLoginError _mapError(PlatformLoginError? error) => switch (error) {
   PlatformLoginError.invalidConfiguration =>
