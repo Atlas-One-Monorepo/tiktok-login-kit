@@ -258,6 +258,89 @@ final class TikTokLoginHostApiImplTests: XCTestCase {
     XCTAssertEqual(second?.authorizationCode, "new")
   }
 
+  func testStatelessSdkCancellationCompletesAndAllowsRetry() throws {
+    let adapter = FakeSdkAdapter()
+    let host = makeHost(adapter: adapter)
+    try host.initialize(configuration: NativeLoginConfiguration(
+      clientKey: "client",
+      redirectUri: "https://example.com/tiktok/callback"
+    ))
+    var cancelled: NativeAuthorizationResult?
+    host.authorize(request: makeRequest()) {
+      if case .success(let value) = $0 { cancelled = value }
+    }
+
+    adapter.request.complete(
+      SdkAuthorizationResponse(
+        authorizationCode: nil,
+        state: nil,
+        grantedScopes: [],
+        oauthError: "access_denied",
+        errorDescription: "User cancelled authorization",
+        numericErrorCode: TikTokAuthResponseErrorCode.cancelled.rawValue,
+        diagnosticId: nil
+      ).supplyingRequestStateForInternalTerminalResponse("state")
+    )
+    XCTAssertEqual(cancelled?.status, .cancelled)
+
+    var retry: NativeAuthorizationResult?
+    host.authorize(request: makeRequest(state: "retry-state")) {
+      if case .success(let value) = $0 { retry = value }
+    }
+    adapter.request.complete(SdkAuthorizationResponse(
+      authorizationCode: "retry-code",
+      state: "retry-state",
+      grantedScopes: [],
+      oauthError: nil,
+      errorDescription: nil,
+      numericErrorCode: TikTokAuthResponseErrorCode.noError.rawValue,
+      diagnosticId: nil
+    ))
+    XCTAssertEqual(retry?.authorizationCode, "retry-code")
+  }
+
+  func testStatelessSdkErrorCompletesAndAllowsRetry() throws {
+    let adapter = FakeSdkAdapter()
+    let host = makeHost(adapter: adapter)
+    try host.initialize(configuration: NativeLoginConfiguration(
+      clientKey: "client",
+      redirectUri: "https://example.com/tiktok/callback"
+    ))
+    var failure: NativeAuthorizationResult?
+    host.authorize(request: makeRequest()) {
+      if case .success(let value) = $0 { failure = value }
+    }
+
+    adapter.request.complete(
+      SdkAuthorizationResponse(
+        authorizationCode: nil,
+        state: nil,
+        grantedScopes: [],
+        oauthError: "server_error",
+        errorDescription: "Unavailable",
+        numericErrorCode: TikTokAuthResponseErrorCode.webviewError.rawValue,
+        diagnosticId: nil
+      ).supplyingRequestStateForInternalTerminalResponse("state")
+    )
+    XCTAssertEqual(failure?.status, .failure)
+    XCTAssertEqual(failure?.error, .server)
+
+    var retry: NativeAuthorizationResult?
+    host.authorize(request: makeRequest(state: "retry-state")) {
+      if case .success(let value) = $0 { retry = value }
+    }
+    adapter.request.complete(SdkAuthorizationResponse(
+      authorizationCode: "retry-code",
+      state: "retry-state",
+      grantedScopes: [],
+      oauthError: nil,
+      errorDescription: nil,
+      numericErrorCode: TikTokAuthResponseErrorCode.noError.rawValue,
+      diagnosticId: nil
+    ))
+    XCTAssertEqual(retry?.authorizationCode, "retry-code")
+  }
+
   private func makeHost(adapter: FakeSdkAdapter) -> TikTokLoginHostApiImpl {
     TikTokLoginHostApiImpl(
       sdk: adapter,

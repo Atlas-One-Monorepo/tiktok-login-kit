@@ -11,6 +11,26 @@ struct SdkAuthorizationResponse {
   let errorDescription: String?
   let numericErrorCode: Int
   let diagnosticId: String?
+
+  func supplyingRequestStateForInternalTerminalResponse(
+    _ requestState: String
+  ) -> SdkAuthorizationResponse {
+    guard state == nil,
+          authorizationCode == nil,
+          !requestState.isEmpty
+    else {
+      return self
+    }
+    return SdkAuthorizationResponse(
+      authorizationCode: authorizationCode,
+      state: requestState,
+      grantedScopes: grantedScopes,
+      oauthError: oauthError,
+      errorDescription: errorDescription,
+      numericErrorCode: numericErrorCode,
+      diagnosticId: diagnosticId
+    )
+  }
 }
 
 protocol TikTokAuthorizationRequestProtocol: AnyObject {
@@ -31,32 +51,22 @@ protocol TikTokSdkAdapterProtocol {
 final class OfficialTikTokAuthorizationRequest: TikTokAuthorizationRequestProtocol {
   init(scopes: Set<String>, redirectURI: String, state: String) {
     request = TikTokAuthRequest(scopes: scopes, redirectURI: redirectURI)
+    expectedState = state
     request.state = state
     request.isWebAuth = false
   }
 
   private let request: TikTokAuthRequest
+  private let expectedState: String
 
   var codeVerifier: String { request.pkce.codeVerifier }
 
   func send(completion: @escaping (SdkAuthorizationResponse) -> Void) -> Bool {
-    request.send { response in
-      guard let response = response as? TikTokAuthResponse else {
-        completion(
-          SdkAuthorizationResponse(
-            authorizationCode: nil,
-            state: nil,
-            grantedScopes: [],
-            oauthError: nil,
-            errorDescription: nil,
-            numericErrorCode: TikTokAuthResponseErrorCode.unknown.rawValue,
-            diagnosticId: nil
-          )
-        )
-        return
-      }
-      completion(
-        SdkAuthorizationResponse(
+    let requestState = expectedState
+    return request.send { response in
+      let mapped: SdkAuthorizationResponse
+      if let response = response as? TikTokAuthResponse {
+        mapped = SdkAuthorizationResponse(
           authorizationCode: response.authCode,
           state: response.state,
           grantedScopes: response.grantedPermissions ?? [],
@@ -65,6 +75,19 @@ final class OfficialTikTokAuthorizationRequest: TikTokAuthorizationRequestProtoc
           numericErrorCode: response.errorCode.rawValue,
           diagnosticId: response.responseID
         )
+      } else {
+        mapped = SdkAuthorizationResponse(
+          authorizationCode: nil,
+          state: nil,
+          grantedScopes: [],
+          oauthError: nil,
+          errorDescription: nil,
+          numericErrorCode: TikTokAuthResponseErrorCode.unknown.rawValue,
+          diagnosticId: nil
+        )
+      }
+      completion(
+        mapped.supplyingRequestStateForInternalTerminalResponse(requestState)
       )
     }
   }

@@ -93,4 +93,50 @@ final class ResponseMapperTests: XCTestCase {
 
     XCTAssertEqual(result.status, .cancelled)
   }
+
+  func testSdkBoundarySuppliesStateOnlyForStatelessTerminalResponses() {
+    let cancellation = SdkAuthorizationResponse(
+      authorizationCode: nil,
+      state: nil,
+      grantedScopes: [],
+      oauthError: "access_denied",
+      errorDescription: "User cancelled authorization",
+      numericErrorCode: TikTokAuthResponseErrorCode.cancelled.rawValue,
+      diagnosticId: nil
+    ).supplyingRequestStateForInternalTerminalResponse("expected")
+    XCTAssertEqual(cancellation.state, "expected")
+
+    let error = SdkAuthorizationResponse(
+      authorizationCode: nil,
+      state: nil,
+      grantedScopes: [],
+      oauthError: "server_error",
+      errorDescription: "Unavailable",
+      numericErrorCode: TikTokAuthResponseErrorCode.webviewError.rawValue,
+      diagnosticId: nil
+    ).supplyingRequestStateForInternalTerminalResponse("expected")
+    XCTAssertEqual(error.state, "expected")
+
+    let stateLessSuccess = SdkAuthorizationResponse(
+      authorizationCode: "sentinel-code",
+      state: nil,
+      grantedScopes: [],
+      oauthError: nil,
+      errorDescription: nil,
+      numericErrorCode: TikTokAuthResponseErrorCode.noError.rawValue,
+      diagnosticId: nil
+    ).supplyingRequestStateForInternalTerminalResponse("expected")
+    XCTAssertNil(stateLessSuccess.state)
+
+    let mismatched = SdkAuthorizationResponse(
+      authorizationCode: nil,
+      state: "stale",
+      grantedScopes: [],
+      oauthError: "server_error",
+      errorDescription: nil,
+      numericErrorCode: TikTokAuthResponseErrorCode.webviewError.rawValue,
+      diagnosticId: nil
+    ).supplyingRequestStateForInternalTerminalResponse("expected")
+    XCTAssertEqual(mismatched.state, "stale")
+  }
 }

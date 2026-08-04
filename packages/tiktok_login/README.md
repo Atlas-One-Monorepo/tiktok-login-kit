@@ -149,6 +149,11 @@ Host `apple-app-site-association` at `https://login.example.com/.well-known/appl
 
 The plugin registers the Flutter application and scene lifecycle delegates, so no TikTok callback forwarding code is required in a standard Flutter 3.44 host. See TikTok's [iOS Login Kit guide](https://developers.tiktok.com/doc/login-kit-ios-quickstart).
 
+The plugin must remain the sole ingestion point for iOS Login Kit callbacks.
+Do not import TikTokOpenSDK or call `TikTokURLHandler.handleOpenURL` from the
+Runner, AppDelegate, SceneDelegate, or another plugin. Direct forwarding would
+bypass the plugin's exact callback-base and OAuth-state gate.
+
 ## Usage
 
 Initialize once per process with the same values registered in TikTok Developer Center:
