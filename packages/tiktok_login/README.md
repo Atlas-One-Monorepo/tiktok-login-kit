@@ -226,6 +226,13 @@ Normalized errors include initialization, concurrency, timeout, invalid configur
 
 Only one authorization may be active. A second call fails without replacing the first. Timeout and application cancellation claim the Dart result once and ignore later native callbacks. Process death is fail-closed: pending PKCE/state are not restored, and a stale callback is dropped.
 
+Native code completes an operation only after exact redirect-base matching and
+constant-time OAuth state validation. A callback without a pending operation,
+from another base, without state, or with mismatched state is ignored and does
+not clear the verifier, request, or completion. Once base and state are
+authenticated, an undecodable response completes as `callbackMismatch` without
+credential fields. Local cancellation, detach, and timeout remain terminal.
+
 ## PKCE and security
 
 - Android creates a new 64-character verifier with `SecureRandom`; the official SDK derives the S256 challenge.
