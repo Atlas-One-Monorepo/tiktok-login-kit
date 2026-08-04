@@ -3,7 +3,7 @@ import XCTest
 
 final class ResponseMapperTests: XCTestCase {
   func testMapsMatchingSuccess() {
-    let result = ResponseMapper.map(
+    let result = try XCTUnwrap(ResponseMapper.map(
       SdkAuthorizationResponse(
         authorizationCode: "code",
         state: "state",
@@ -15,7 +15,7 @@ final class ResponseMapperTests: XCTestCase {
       ),
       expectedState: "state",
       codeVerifier: String(repeating: "a", count: 64)
-    )
+    ))
 
     XCTAssertEqual(result.status, .success)
     XCTAssertEqual(result.authorizationCode, "code")
@@ -37,15 +37,11 @@ final class ResponseMapperTests: XCTestCase {
       codeVerifier: "sentinel-" + String(repeating: "v", count: 50)
     )
 
-    XCTAssertEqual(result.status, .failure)
-    XCTAssertEqual(result.error, .callbackMismatch)
-    XCTAssertNil(result.authorizationCode)
-    XCTAssertNil(result.codeVerifier)
-    XCTAssertNil(result.state)
+    XCTAssertNil(result)
   }
 
-  func testOAuthErrorTakesPrecedence() {
-    let result = ResponseMapper.map(
+  func testOAuthErrorRequiresMatchingState() throws {
+    let rejected = ResponseMapper.map(
       SdkAuthorizationResponse(
         authorizationCode: nil,
         state: nil,
@@ -59,7 +55,41 @@ final class ResponseMapperTests: XCTestCase {
       codeVerifier: String(repeating: "a", count: 64)
     )
 
+    XCTAssertNil(rejected)
+
+    let result = try XCTUnwrap(ResponseMapper.map(
+      SdkAuthorizationResponse(
+        authorizationCode: nil,
+        state: "state",
+        grantedScopes: [],
+        oauthError: "invalid_scope",
+        errorDescription: "Invalid scope",
+        numericErrorCode: -2,
+        diagnosticId: "request-123"
+      ),
+      expectedState: "state",
+      codeVerifier: String(repeating: "a", count: 64)
+    ))
+
     XCTAssertEqual(result.status, .failure)
     XCTAssertEqual(result.error, .invalidScope)
+  }
+
+  func testMatchingStateCancellationIsTerminal() throws {
+    let result = try XCTUnwrap(ResponseMapper.map(
+      SdkAuthorizationResponse(
+        authorizationCode: nil,
+        state: "state",
+        grantedScopes: [],
+        oauthError: "access_denied",
+        errorDescription: nil,
+        numericErrorCode: TikTokAuthResponseErrorCode.cancelled.rawValue,
+        diagnosticId: nil
+      ),
+      expectedState: "state",
+      codeVerifier: String(repeating: "a", count: 64)
+    ))
+
+    XCTAssertEqual(result.status, .cancelled)
   }
 }

@@ -119,8 +119,13 @@ final class TikTokLoginHostApiImpl: TikTokLoginHostApi {
       callback: callbackURL,
       expectedBase: operation.expectedRedirect
     ) else {
-      finish(operation, with: ResponseMapper.callbackMismatch())
-      return true
+      return false
+    }
+    guard CallbackValidator.hasExpectedState(
+      callbackURL,
+      expected: operation.expectedState
+    ) else {
+      return false
     }
     guard sdk.handleOpenURL(callbackURL) else {
       finish(operation, with: ResponseMapper.callbackMismatch())
@@ -145,6 +150,7 @@ final class TikTokLoginHostApiImpl: TikTokLoginHostApi {
       expectedState: operation.expectedState,
       codeVerifier: operation.codeVerifier
     )
+    guard let result else { return }
     finish(operation, with: result)
   }
 

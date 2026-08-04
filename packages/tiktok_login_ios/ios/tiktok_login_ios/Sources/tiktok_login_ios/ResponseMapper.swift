@@ -6,7 +6,12 @@ enum ResponseMapper {
     _ response: SdkAuthorizationResponse,
     expectedState: String,
     codeVerifier: String
-  ) -> NativeAuthorizationResult {
+  ) -> NativeAuthorizationResult? {
+    guard !codeVerifier.isEmpty,
+          CallbackValidator.stateMatches(response.state, expected: expectedState)
+    else {
+      return nil
+    }
     if isCancellation(response) {
       return NativeAuthorizationResult(status: .cancelled, grantedScopes: [])
     }
@@ -22,9 +27,7 @@ enum ResponseMapper {
     }
     guard let code = response.authorizationCode,
           !code.isEmpty,
-          !codeVerifier.isEmpty,
-          let returnedState = response.state,
-          constantTimeEquals(returnedState, expectedState)
+          let returnedState = response.state
     else {
       return callbackMismatch()
     }
@@ -86,14 +89,4 @@ enum ResponseMapper {
     response.oauthError ?? String(response.numericErrorCode)
   }
 
-  private static func constantTimeEquals(_ left: String, _ right: String) -> Bool {
-    let lhs = Array(left.utf8)
-    let rhs = Array(right.utf8)
-    var difference = lhs.count ^ rhs.count
-    for index in 0..<max(lhs.count, rhs.count) {
-      difference |= (index < lhs.count ? Int(lhs[index]) : 0)
-        ^ (index < rhs.count ? Int(rhs[index]) : 0)
-    }
-    return difference == 0
-  }
 }

@@ -30,4 +30,46 @@ final class CallbackValidatorTests: XCTestCase {
       )
     }
   }
+
+  func testAuthenticatesOneBoundedQueryState() throws {
+    let valid = try XCTUnwrap(
+      URL(string: "https://example.com/tiktok/callback?code=value&state=state")
+    )
+    let missing = try XCTUnwrap(URL(string: "https://example.com/tiktok/callback"))
+    let empty = try XCTUnwrap(URL(string: "https://example.com/tiktok/callback?state="))
+    let duplicate = try XCTUnwrap(
+      URL(string: "https://example.com/tiktok/callback?state=one&state=two")
+    )
+    let oversized = try XCTUnwrap(
+      URL(string: "https://example.com/tiktok/callback?state=" + String(repeating: "x", count: 513))
+    )
+
+    XCTAssertTrue(CallbackValidator.hasExpectedState(valid, expected: "state"))
+    XCTAssertFalse(CallbackValidator.hasExpectedState(missing, expected: "state"))
+    XCTAssertFalse(CallbackValidator.hasExpectedState(empty, expected: "state"))
+    XCTAssertFalse(CallbackValidator.hasExpectedState(duplicate, expected: "state"))
+    XCTAssertFalse(CallbackValidator.hasExpectedState(oversized, expected: "state"))
+    XCTAssertFalse(CallbackValidator.hasExpectedState(valid, expected: "stale"))
+  }
+
+  func testRejectsMalformedStateEncoding() {
+    let malformed = URL(string: "https://example.com/tiktok/callback?state=%ZZ")
+    XCTAssertNotNil(malformed)
+    XCTAssertFalse(
+      CallbackValidator.hasExpectedState(malformed!, expected: "state")
+    )
+  }
+
+  func testStateComparisonRejectsMissingAndOversizedValues() {
+    XCTAssertTrue(CallbackValidator.stateMatches("state", expected: "state"))
+    XCTAssertFalse(CallbackValidator.stateMatches(nil, expected: "state"))
+    XCTAssertFalse(CallbackValidator.stateMatches("", expected: "state"))
+    XCTAssertFalse(CallbackValidator.stateMatches("stale", expected: "state"))
+    XCTAssertFalse(
+      CallbackValidator.stateMatches(
+        String(repeating: "x", count: 513),
+        expected: "state"
+      )
+    )
+  }
 }
