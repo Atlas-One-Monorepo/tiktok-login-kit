@@ -1,5 +1,6 @@
 ## 1.0.0
 
+- The iOS plugin instance is retained for its Flutter engine lifetime, its Pigeon channels are removed only at engine detach, and optional debug logging no longer emits unhandled asynchronous channel failures.
 - Initial federated Android and iOS TikTok Login Kit implementation.
 - Authorization code and ephemeral PKCE verifier handoff for backend exchange.
 - OAuth state validation, timeout, cancellation, single-flight protection, and normalized errors.

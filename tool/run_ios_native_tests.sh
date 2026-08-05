@@ -144,8 +144,8 @@ summary_json="$(xcrun xcresulttool get test-results summary --path "$temporary_r
 test_count="$(printf '%s\n' "$summary_json" | sed -nE 's/.*"totalTestCount"[[:space:]]*:[[:space:]]*([0-9]+).*/\1/p')"
 failure_count="$(printf '%s\n' "$summary_json" | sed -nE 's/.*"failedTests"[[:space:]]*:[[:space:]]*([0-9]+).*/\1/p')"
 
-if [[ "$test_count" != "18" || "$failure_count" != "0" ]]; then
-  printf 'Expected exactly 18 XCTest tests and 0 failures; got %s tests and %s failures.\n' \
+if [[ "$test_count" != "19" || "$failure_count" != "0" ]]; then
+  printf 'Expected exactly 19 XCTest tests and 0 failures; got %s tests and %s failures.\n' \
     "$test_count" "$failure_count" >&2
   printf '%s\n' "$summary_json" >&2
   exit 1

@@ -13,6 +13,7 @@ public final class TikTokLoginIosPlugin: NSObject, FlutterPlugin, FlutterSceneLi
     )
     registrar.addApplicationDelegate(instance)
     registrar.addSceneDelegate(instance)
+    registrar.publish(instance)
   }
 
   init(hostApi: TikTokLoginHostApiImpl, messenger: FlutterBinaryMessenger? = nil) {
@@ -23,14 +24,26 @@ public final class TikTokLoginIosPlugin: NSObject, FlutterPlugin, FlutterSceneLi
 
   private let hostApi: TikTokLoginHostApiImpl
   private weak var messenger: FlutterBinaryMessenger?
+  private var didTearDown = false
+
+  public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
+    tearDown(binaryMessenger: registrar.messenger())
+  }
 
   deinit {
-    if Thread.isMainThread {
-      hostApi.clearForDetach()
-      if let messenger {
-        TikTokLoginHostApiSetup.setUp(binaryMessenger: messenger, api: nil)
-      }
+    guard Thread.isMainThread else { return }
+    tearDown(binaryMessenger: messenger)
+  }
+
+  private func tearDown(binaryMessenger: FlutterBinaryMessenger?) {
+    precondition(Thread.isMainThread)
+    guard !didTearDown else { return }
+    didTearDown = true
+    hostApi.clearForDetach()
+    if let binaryMessenger {
+      TikTokLoginHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
     }
+    messenger = nil
   }
 
   public func application(

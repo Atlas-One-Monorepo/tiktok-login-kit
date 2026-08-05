@@ -341,6 +341,26 @@ final class TikTokLoginHostApiImplTests: XCTestCase {
     XCTAssertEqual(retry?.authorizationCode, "retry-code")
   }
 
+  func testClearForDetachCompletesPendingAuthorizationOnce() throws {
+    let adapter = FakeSdkAdapter()
+    let host = makeHost(adapter: adapter)
+    try host.initialize(configuration: NativeLoginConfiguration(
+      clientKey: "client",
+      redirectUri: "https://example.com/tiktok/callback"
+    ))
+    var results: [NativeAuthorizationResult] = []
+    host.authorize(request: makeRequest()) {
+      if case .success(let value) = $0 { results.append(value) }
+    }
+
+    host.clearForDetach()
+    host.clearForDetach()
+
+    XCTAssertEqual(results.count, 1)
+    XCTAssertEqual(results.first?.status, .failure)
+    XCTAssertEqual(results.first?.error, .platform)
+  }
+
   private func makeHost(adapter: FakeSdkAdapter) -> TikTokLoginHostApiImpl {
     TikTokLoginHostApiImpl(
       sdk: adapter,
