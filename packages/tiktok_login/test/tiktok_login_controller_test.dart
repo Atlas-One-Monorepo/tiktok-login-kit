@@ -152,6 +152,17 @@ void main() {
 
     expect(platform.loggingEnabled, isFalse);
   });
+
+  test('logging observes delayed platform failures', () async {
+    final operation = Completer<void>();
+    platform.loggingOperation = operation.future;
+
+    controller.enableLogs(true);
+    operation.completeError(StateError('channel unavailable'));
+    await pumpEventQueue();
+
+    expect(platform.loggingEnabled, isTrue);
+  });
 }
 
 final class _FakePlatform extends TikTokLoginPlatform {
@@ -159,6 +170,7 @@ final class _FakePlatform extends TikTokLoginPlatform {
   var cancelCalls = 0;
   var installed = false;
   var loggingEnabled = false;
+  Future<void>? loggingOperation;
   PlatformAuthorizationRequest? lastRequest;
   Completer<PlatformAuthorizationResult>? _authorization;
 
@@ -190,8 +202,9 @@ final class _FakePlatform extends TikTokLoginPlatform {
   Future<bool> isTikTokInstalled() async => installed;
 
   @override
-  Future<void> setDebugLoggingEnabled(bool enabled) async {
+  Future<void> setDebugLoggingEnabled(bool enabled) {
     loggingEnabled = enabled;
+    return loggingOperation ?? Future<void>.value();
   }
 }
 

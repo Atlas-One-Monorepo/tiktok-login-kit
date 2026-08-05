@@ -136,12 +136,15 @@ final class TikTokLoginController {
 
   void enableLogs(bool enabled) {
     _logsRequested = enabled;
+    unawaited(_setDebugLoggingEnabledSafely(_debugBuild && enabled));
+  }
+
+  Future<void> _setDebugLoggingEnabledSafely(bool enabled) async {
     try {
-      unawaited(
-        _platformProvider().setDebugLoggingEnabled(_debugBuild && enabled),
-      );
-    } on StateError {
-      // The effective setting is forwarded during initialization.
+      await _platformProvider().setDebugLoggingEnabled(enabled);
+    } on Object {
+      // Debug logging is optional. Initialization reapplies the requested value
+      // through its observable error path.
     }
   }
 
