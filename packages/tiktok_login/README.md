@@ -13,7 +13,7 @@ The plugin never accepts a client secret, exchanges tokens, stores tokens, or ca
 - A TikTok for Developers app approved for Login Kit
 - An HTTPS redirect URI backed by Android App Links and iOS Universal Links
 
-Flutter Web, desktop, token persistence, refresh, profile APIs, Share Kit, and Content Posting APIs are not supported in 1.0.0.
+Flutter Web, desktop, token persistence, refresh, profile APIs, Share Kit, and Content Posting APIs are not supported in 1.x.
 
 ## Installation
 
@@ -301,8 +301,8 @@ It immediately resolves the pending Dart operation as application-cancelled and 
 
 ### Is logout included?
 
-No. Version 1.0.0 does not store TikTok sessions or tokens, so token revocation and application logout remain backend responsibilities.
+No. This plugin does not store TikTok sessions or tokens, so token revocation and application logout remain backend responsibilities.
 
 ## Example
 
-The package includes a complete example application in the `example/` directory with initialization, normalized result handling, Android/iOS configuration placeholders, and a secure backend handoff client.
+After extracting the package, run `flutter pub get` and `flutter test` from `example/`. The package includes a complete example application in the `example/` directory with initialization, normalized result handling, Android/iOS configuration placeholders, and a secure backend handoff client.

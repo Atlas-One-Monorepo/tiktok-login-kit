@@ -1,3 +1,4 @@
+/// App-facing TikTok Login Kit API for Android and iOS.
 library;
 
 export 'src/models/tiktok_login_error.dart';

@@ -4,6 +4,7 @@ import 'package:tiktok_login_platform_interface/tiktok_login_platform_interface.
 
 /// Endorsed iOS implementation of TikTok Login.
 final class TikTokLoginIos extends TikTokLoginPlatform {
+  /// Creates the adapter. Tests may inject a generated host API.
   TikTokLoginIos({pigeon.TikTokLoginHostApi? hostApi})
     : _hostApi = hostApi ?? pigeon.TikTokLoginHostApi();
 
@@ -14,6 +15,7 @@ final class TikTokLoginIos extends TikTokLoginPlatform {
     TikTokLoginPlatform.instance = TikTokLoginIos();
   }
 
+  /// Validates the host configuration with the native plugin.
   @override
   Future<void> initialize(PlatformLoginConfiguration configuration) async {
     try {
@@ -28,6 +30,7 @@ final class TikTokLoginIos extends TikTokLoginPlatform {
     }
   }
 
+  /// Delegates one authorization to the SDK and sanitizes the response.
   @override
   Future<PlatformAuthorizationResult> authorize(
     PlatformAuthorizationRequest request,
@@ -71,6 +74,7 @@ final class TikTokLoginIos extends TikTokLoginPlatform {
     }
   }
 
+  /// Releases a pending native request if present.
   @override
   Future<bool> cancelAuthorization() async {
     try {
@@ -80,6 +84,7 @@ final class TikTokLoginIos extends TikTokLoginPlatform {
     }
   }
 
+  /// Queries the native SDK for installation status.
   @override
   Future<bool> isTikTokInstalled() async {
     try {
@@ -89,6 +94,7 @@ final class TikTokLoginIos extends TikTokLoginPlatform {
     }
   }
 
+  /// Requests fixed lifecycle events in debug builds only.
   @override
   Future<void> setDebugLoggingEnabled(bool enabled) async {
     try {

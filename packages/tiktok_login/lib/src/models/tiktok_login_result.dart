@@ -8,12 +8,16 @@ sealed class TikTokLoginResult {
 
 /// Ephemeral data that must be sent directly to the application backend.
 final class TikTokTokenExchangeData {
+  /// Pairs the code with its matching PKCE verifier.
   const TikTokTokenExchangeData({
     required this.authorizationCode,
     required this.codeVerifier,
   });
 
+  /// Single-use OAuth code. Send only to the trusted backend.
   final String authorizationCode;
+
+  /// Ephemeral PKCE verifier for this code. Never log or persist it.
   final String codeVerifier;
 
   @override
@@ -22,14 +26,20 @@ final class TikTokTokenExchangeData {
 
 /// Successful authorization.
 final class TikTokLoginSuccess extends TikTokLoginResult {
+  /// Creates a success with an immutable snapshot of the scopes.
   TikTokLoginSuccess({
     required this.exchangeData,
     required this.state,
     required Iterable<TikTokScope> grantedScopes,
   }) : grantedScopes = Set<TikTokScope>.unmodifiable(grantedScopes);
 
+  /// Short-lived material for immediate backend exchange.
   final TikTokTokenExchangeData exchangeData;
+
+  /// OAuth state for this attempt. Keep it out of logs and analytics.
   final String state;
+
+  /// Immutable scopes actually granted, possibly fewer than requested.
   final Set<TikTokScope> grantedScopes;
 
   @override
@@ -39,8 +49,10 @@ final class TikTokLoginSuccess extends TikTokLoginResult {
 
 /// Authorization cancelled by the user or application.
 final class TikTokLoginCancelled extends TikTokLoginResult {
+  /// Records who cancelled the request.
   const TikTokLoginCancelled(this.reason);
 
+  /// Whether cancellation came from the user or the application.
   final TikTokCancellationReason reason;
 
   @override
@@ -49,6 +61,7 @@ final class TikTokLoginCancelled extends TikTokLoginResult {
 
 /// Failed authorization with normalized, non-sensitive diagnostics.
 final class TikTokLoginFailure extends TikTokLoginResult {
+  /// Describes an unsuccessful authorization.
   const TikTokLoginFailure({
     required this.error,
     this.message,
@@ -56,9 +69,16 @@ final class TikTokLoginFailure extends TikTokLoginResult {
     this.diagnosticId,
   });
 
+  /// Normalized cause for application-level handling.
   final TikTokLoginError error;
+
+  /// Optional diagnostic text. Prefer a localized message for users.
   final String? message;
+
+  /// Optional native error identifier.
   final String? platformCode;
+
+  /// Optional correlation identifier for support.
   final String? diagnosticId;
 
   @override

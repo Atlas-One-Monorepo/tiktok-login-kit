@@ -1,3 +1,4 @@
+/// Shared contract for endorsed TikTok Login implementations.
 library;
 
 export 'src/diagnostic_sanitizer.dart';

@@ -18,6 +18,7 @@ final class TikTokScope {
 
   static final RegExp _validScope = RegExp(r'^[A-Za-z0-9._:-]+$');
 
+  /// Identifier registered in TikTok Developer Center.
   final String value;
 
   @override
