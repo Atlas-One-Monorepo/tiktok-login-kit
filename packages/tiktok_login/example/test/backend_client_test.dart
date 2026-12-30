@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,31 @@ void main() {
   const code = 'sentinel-authorization-code';
   const verifier = 'sentinel-pkce-verifier';
   const sessionHeader = 'Bearer sentinel-application-session';
+
+  test('anonymous proof stays local to one example session', () async {
+    final first = anonymousSessionHeaders();
+    final second = anonymousSessionHeaders();
+    final headers = await first();
+    expect(headers.keys, ['X-CSRF-Token']);
+    expect(headers['X-CSRF-Token'], hasLength(43));
+    expect(await first(), headers);
+    expect(await second(), isNot(equals(headers)));
+  });
+
+  test('a stalled response body aborts within the request deadline', () async {
+    final client = _StalledClient();
+    final backend = HttpTikTokLoginBackend(
+      baseUri: Uri.parse('https://api.example.test/'),
+      client: client,
+      sessionHeadersProvider: anonymousSessionHeaders(),
+      requestTimeout: const Duration(milliseconds: 30),
+    );
+    await expectLater(
+      backend.createAttempt(),
+      throwsA(isA<TimeoutException>()),
+    );
+    await client.aborted.future.timeout(const Duration(seconds: 1));
+  });
 
   test('binds both requests to fresh application-session headers', () async {
     final client = _RecordingClient()
@@ -199,4 +225,20 @@ final class _QueuedResponse {
   final int statusCode;
   final String body;
   final Map<String, String> headers;
+}
+
+final class _StalledClient extends http.BaseClient {
+  final aborted = Completer<void>();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final body = StreamController<List<int>>();
+    unawaited(
+      (request as http.AbortableRequest).abortTrigger!.then((_) {
+        aborted.complete();
+        return body.close();
+      }),
+    );
+    return http.StreamedResponse(body.stream, 200);
+  }
 }

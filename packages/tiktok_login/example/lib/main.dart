@@ -7,7 +7,10 @@ void main() {
   final configuration = ExampleConfiguration.fromEnvironment();
   final backend = configuration.backendBaseUri == null
       ? null
-      : HttpTikTokLoginBackend(baseUri: configuration.backendBaseUri!);
+      : HttpTikTokLoginBackend(
+          baseUri: configuration.backendBaseUri!,
+          sessionHeadersProvider: anonymousSessionHeaders(),
+        );
   runApp(TikTokLoginExample(configuration: configuration, backend: backend));
 }
 

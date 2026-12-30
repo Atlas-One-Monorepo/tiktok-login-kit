@@ -20,3 +20,21 @@ flutter run \
 The example already declares TikTok's official Maven repository. Replace the non-production native placeholders in Android Gradle configuration and `ios/Flutter/TikTokLogin.example.xcconfig`. Configure the matching App Link/Universal Link files on your HTTPS domain. See [Backend exchange](https://pub.dev/packages/tiktok_login#backend-exchange) for the backend API contract.
 
 Cancel is available while waiting for an attempt or for TikTok. Once the backend exchange begins it may already have consumed the code, so the app waits for the result.
+
+## Adapting the backend
+
+The example implements one optional protocol. Replace `TikTokLoginBackend`
+to use your own endpoints and session model. The plugin has no HTTP client.
+
+1. The demo sends an empty JSON object to `POST /v1/tiktok/login-attempts`.
+   Return an opaque `attemptId` of 16 to 256 URL-safe characters.
+2. On success, `POST /v1/tiktok/login-attempts/{attemptId}/exchange` receives
+   `code` and `codeVerifier`. Consume the unexpired attempt atomically before
+   calling TikTok. Never return TikTok tokens to this client.
+
+The demo generates an in-memory random proof per app launch and sends it as
+`X-CSRF-Token` on both requests. Bind the attempt to that proof server-side.
+It proves no user identity and cannot authorize account changes. For an
+authenticated app, supply `sessionHeadersProvider` to resolve the current
+`Authorization` header and applicable CSRF token on each request. The server
+must verify the same session on exchange. Redact headers, paths and bodies.

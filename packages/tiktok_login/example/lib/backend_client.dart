@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:http/http.dart' as http;
 import 'package:tiktok_login/tiktok_login.dart';
@@ -18,10 +20,12 @@ final class HttpTikTokLoginBackend implements TikTokLoginBackend {
   HttpTikTokLoginBackend({
     required Uri baseUri,
     http.Client? client,
-    this.sessionHeadersProvider = _emptySessionHeaders,
+    required this.sessionHeadersProvider,
+    this.requestTimeout = const Duration(seconds: 15),
   }) : _baseUri = _validateBase(baseUri),
        _client = client ?? http.Client();
 
+  final Duration requestTimeout;
   final Uri _baseUri;
   final http.Client _client;
   final SessionHeadersProvider sessionHeadersProvider;
@@ -34,8 +38,7 @@ final class HttpTikTokLoginBackend implements TikTokLoginBackend {
     );
     final body = _jsonObject(response.body);
     final attemptId = body['attemptId'];
-    if (attemptId is! String ||
-        !RegExp(r'^[A-Za-z0-9._~-]{16,256}$').hasMatch(attemptId)) {
+    if (attemptId is! String || !_attemptId.hasMatch(attemptId)) {
       throw const FormatException('The backend returned an invalid attempt.');
     }
     return attemptId;
@@ -68,20 +71,28 @@ final class HttpTikTokLoginBackend implements TikTokLoginBackend {
   }
 
   Future<http.Response> _post(Uri uri, Map<String, Object?> body) async {
-    final sessionHeaders = await _loadSessionHeaders();
-    final request = http.Request('POST', uri)
-      ..followRedirects = false
-      ..headers.addAll(const <String, String>{
-        'Accept': 'application/json',
-        'Cache-Control': 'no-store',
-        'Content-Type': 'application/json',
-      })
-      ..headers.addAll(sessionHeaders)
-      ..body = jsonEncode(body);
-    final streamed = await _client
+    final sessionHeaders = await _loadSessionHeaders().timeout(requestTimeout);
+    final abort = Completer<void>();
+    final request =
+        http.AbortableRequest('POST', uri, abortTrigger: abort.future)
+          ..followRedirects = false
+          ..headers.addAll(const <String, String>{
+            'Accept': 'application/json',
+            'Cache-Control': 'no-store',
+            'Content-Type': 'application/json',
+          })
+          ..headers.addAll(sessionHeaders)
+          ..body = jsonEncode(body);
+    final response = await _client
         .send(request)
-        .timeout(const Duration(seconds: 15));
-    final response = await http.Response.fromStream(streamed);
+        .then(http.Response.fromStream)
+        .timeout(
+          requestTimeout,
+          onTimeout: () {
+            abort.complete();
+            throw TimeoutException('Backend request timed out.');
+          },
+        );
     if (response.isRedirect ||
         response.statusCode < 200 ||
         response.statusCode >= 300) {
@@ -135,11 +146,14 @@ final class HttpTikTokLoginBackend implements TikTokLoginBackend {
   }
 
   static Uri _validateBase(Uri value) {
-    if (!value.isAbsolute || value.scheme != 'https' || value.host.isEmpty) {
-      throw ArgumentError.value(
-        value,
-        'baseUri',
-        'Backend URL must use HTTPS.',
+    if (!value.isAbsolute ||
+        value.scheme != 'https' ||
+        value.host.isEmpty ||
+        value.userInfo.isNotEmpty ||
+        value.hasQuery ||
+        value.hasFragment) {
+      throw ArgumentError(
+        'Use an HTTPS backend without credentials, query or fragment.',
       );
     }
     return value.replace(
@@ -163,7 +177,14 @@ final class HttpTikTokLoginBackend implements TikTokLoginBackend {
 
 final _attemptId = RegExp(r'^[A-Za-z0-9._~-]{16,256}$');
 
-Future<Map<String, String>> _emptySessionHeaders() async => const {};
+/// An ephemeral binding for the demo's anonymous flow. It conveys no identity.
+/// The server must associate it with the attempt and check it on exchange.
+SessionHeadersProvider anonymousSessionHeaders() {
+  final random = Random.secure();
+  final bytes = List<int>.generate(32, (_) => random.nextInt(256));
+  final proof = base64Url.encode(bytes).replaceAll('=', '');
+  return () async => {'X-CSRF-Token': proof};
+}
 
 bool _hasControl(String value) => value.runes.any(
   (rune) =>
