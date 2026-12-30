@@ -6,6 +6,8 @@ The Android example verifies dependencies for Flutter 3.44.0 and 3.44.8. Use one
 
 The example targets iOS 15 or newer to support current Xcode versions.
 
+Without all three valid settings, the app opens with sign-in disabled. Both URLs must be HTTPS with no credentials, query or fragment.
+
 Run with matching identifiers from TikTok Developer Center:
 
 ```sh
