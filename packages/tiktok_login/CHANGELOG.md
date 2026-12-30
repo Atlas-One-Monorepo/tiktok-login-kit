@@ -1,3 +1,10 @@
+## 1.0.1
+
+- Share concurrent initialization and reject conflicting configurations.
+- Document native link handling and keep OAuth callbacks out of example routing.
+- Fix example startup, Android release networking, cancellation and backend request deadlines.
+- Support standalone example setup and document the public result API.
+
 ## 1.0.0
 
 - Initial Dart-first TikTok Login API for Android and iOS.

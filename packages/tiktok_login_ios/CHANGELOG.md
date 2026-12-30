@@ -1,3 +1,8 @@
+## 1.0.1
+
+- Emit fixed debug events only when requested.
+- Add an adapter example, API documentation and standalone package configuration.
+
 ## 1.0.0
 
 - Initial iOS implementation using TikTok OpenSDK 2.5.0.

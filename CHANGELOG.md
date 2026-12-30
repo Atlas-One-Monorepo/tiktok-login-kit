@@ -1,3 +1,10 @@
+## 1.0.1
+
+- Keep login callbacks out of Flutter navigation in the example and document host routing.
+- Serialize initialization and allow retries after failure.
+- Harden example setup, cancellation, session binding and HTTP timeouts.
+- Make all packages usable outside the development workspace and expose opt-in debug events.
+
 ## 1.0.0
 
 - The iOS plugin instance is retained for its Flutter engine lifetime, its Pigeon channels are removed only at engine detach, and optional debug logging no longer emits unhandled asynchronous channel failures.

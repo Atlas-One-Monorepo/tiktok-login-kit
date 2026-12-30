@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'tiktok_login_ios'
-  s.version          = '1.0.0'
+  s.version          = '1.0.1'
   s.summary          = 'iOS implementation of the tiktok_login Flutter plugin.'
   s.description      = 'Secure Flutter wrapper around the official TikTok Login Kit for iOS.'
   s.homepage         = 'https://pub.dev/packages/tiktok_login_ios'

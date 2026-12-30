@@ -1,6 +1,6 @@
 name: tiktok_login
 description: Secure federated Flutter wrapper for the official TikTok Login Kit on Android and iOS.
-version: 1.0.0
+version: 1.0.1
 homepage: https://pub.dev/packages/tiktok_login
 topics:
   - authentication
@@ -15,8 +15,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  tiktok_login_android: ^1.0.0
-  tiktok_login_ios: ^1.0.0
+  tiktok_login_android: ^1.0.1
+  tiktok_login_ios: ^1.0.1
   tiktok_login_platform_interface: ^1.0.0
 
 dev_dependencies:

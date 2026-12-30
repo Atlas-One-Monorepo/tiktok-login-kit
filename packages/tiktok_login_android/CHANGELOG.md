@@ -1,3 +1,8 @@
+## 1.0.1
+
+- Enable debug lifecycle logging without identifiers or callback material.
+- Add an adapter example, API documentation and standalone package configuration.
+
 ## 1.0.0
 
 - Initial Android implementation using TikTok OpenSDK 2.4.0.

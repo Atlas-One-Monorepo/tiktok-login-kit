@@ -1,6 +1,6 @@
 name: tiktok_login_android
 description: Android implementation of the tiktok_login Flutter plugin.
-version: 1.0.0
+version: 1.0.1
 homepage: https://pub.dev/packages/tiktok_login
 
 environment:

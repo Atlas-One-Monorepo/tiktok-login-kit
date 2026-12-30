@@ -1,6 +1,6 @@
 name: tiktok_login_platform_interface
 description: Platform interface for the federated tiktok_login Flutter plugin.
-version: 1.0.0
+version: 1.0.1
 homepage: https://pub.dev/packages/tiktok_login
 topics:
   - authentication

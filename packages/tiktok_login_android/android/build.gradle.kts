@@ -1,5 +1,5 @@
 group = "dev.lleo132.tiktok_login_android"
-version = "1.0.0"
+version = "1.0.1"
 
 buildscript {
     val kotlinVersion = "2.3.0"
