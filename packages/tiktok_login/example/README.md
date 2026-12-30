@@ -18,3 +18,5 @@ flutter run \
 ```
 
 The example already declares TikTok's official Maven repository. Replace the non-production native placeholders in Android Gradle configuration and `ios/Flutter/TikTokLogin.example.xcconfig`. Configure the matching App Link/Universal Link files on your HTTPS domain. See [Backend exchange](https://pub.dev/packages/tiktok_login#backend-exchange) for the backend API contract.
+
+Cancel is available while waiting for an attempt or for TikTok. Once the backend exchange begins it may already have consumed the code, so the app waits for the result.

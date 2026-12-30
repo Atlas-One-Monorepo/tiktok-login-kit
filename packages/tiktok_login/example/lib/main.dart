@@ -26,37 +26,42 @@ class TikTokLoginExample extends StatelessWidget {
     return MaterialApp(
       title: 'TikTok Login',
       theme: ThemeData(colorSchemeSeed: const Color(0xfffe2c55)),
-      home: LoginPage(
-        controller: LoginController(
-          configuration: configuration,
-          backend: backend,
-        ),
-      ),
+      home: LoginPage(configuration: configuration, backend: backend),
     );
   }
 }
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({required this.controller, super.key});
+  const LoginPage({
+    required this.configuration,
+    required this.backend,
+    super.key,
+  });
 
-  final LoginController controller;
+  final ExampleConfiguration configuration;
+  final TikTokLoginBackend? backend;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> {
+  late final LoginController controller;
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_refresh);
-    widget.controller.initialize();
+    controller = LoginController(
+      configuration: widget.configuration,
+      backend: widget.backend,
+    );
+    controller.addListener(_refresh);
+    controller.initialize();
   }
 
   @override
   void dispose() {
-    widget.controller.removeListener(_refresh);
-    widget.controller.dispose();
+    controller.removeListener(_refresh);
+    controller.dispose();
     super.dispose();
   }
 
@@ -64,7 +69,6 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final controller = widget.controller;
     return Scaffold(
       appBar: AppBar(title: const Text('TikTok Login Kit')),
       body: Center(
@@ -88,7 +92,7 @@ class _LoginPageState extends State<LoginPage> {
                       : null,
                   child: const Text('Continue with TikTok'),
                 ),
-                if (controller.phase == LoginPhase.authorizing) ...[
+                if (controller.canCancel) ...[
                   const SizedBox(height: 12),
                   OutlinedButton(
                     onPressed: controller.cancel,
@@ -110,6 +114,8 @@ class _LoginPageState extends State<LoginPage> {
       controller.isTikTokInstalled == true
           ? 'TikTok is installed. Ready to authorize.'
           : 'Ready to authorize with browser fallback.',
+    LoginPhase.preparing => 'Preparing sign-in…',
+    LoginPhase.exchanging => 'Completing sign-in…',
     LoginPhase.authorizing => 'Authorization in progress…',
     LoginPhase.success => 'Authorization exchanged securely by the backend.',
     LoginPhase.cancelled => 'Authorization cancelled.',
