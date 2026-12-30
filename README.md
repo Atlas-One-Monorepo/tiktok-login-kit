@@ -58,6 +58,8 @@ allprojects {
 
 Register the Android package name and SHA-256 fingerprints in TikTok Developer Center, then add a narrow verified HTTPS App Link matching the redirect exactly. iOS requires the Bundle ID, `TikTokClientKey`, the client-key URL scheme, `snssdk1233` and `snssdk1180` query schemes, and an Associated Domain matching the Universal Link.
 
+Follow the [host setup](packages/tiktok_login/README.md#android-setup) to keep callback URLs out of route handling and analytics on both platforms.
+
 The example uses non-production placeholders. Real identifiers must agree across Dart, native configuration, TikTok Developer Center, `assetlinks.json`, and `apple-app-site-association`.
 
 ## Security behavior

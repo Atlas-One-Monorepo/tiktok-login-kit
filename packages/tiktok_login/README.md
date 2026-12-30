@@ -64,6 +64,19 @@ allprojects {
 }
 ```
 
+Keep OAuth callback URLs out of navigation, analytics and crash reports. The
+example delegates links to plugins and disables Flutter's automatic routing.
+If your app also uses other deep links, route those separately and discard
+the OAuth callback before logging or forwarding any URI. Test both a cold
+start and a running app. See [Flutter deep link handling](https://docs.flutter.dev/release/breaking-changes/deep-links-flag-change).
+
+For a networked backend, declare the following directly under `<manifest>`
+in the main manifest, including release builds.
+
+```xml
+<uses-permission android:name="android.permission.INTERNET" />
+```
+
 Add a narrow App Link intent filter to the Flutter activity in `android/app/src/main/AndroidManifest.xml`. The scheme, host, and path must match the redirect registered with TikTok exactly.
 
 ```xml
@@ -72,6 +85,7 @@ Add a narrow App Link intent filter to the Flutter activity in `android/app/src/
     android:exported="true"
     android:launchMode="singleTop"
     ...>
+    <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
     <intent-filter android:autoVerify="true">
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
@@ -106,6 +120,8 @@ Do not use a broad path prefix when a fixed callback path is available. Debug an
 Flutter resolves TikTok OpenSDK 2.5.0 through the endorsed iOS package. Add the following values to `ios/Runner/Info.plist`, replacing `YOUR_CLIENT_KEY`:
 
 ```xml
+<key>FlutterDeepLinkingEnabled</key>
+<false/>
 <key>TikTokClientKey</key>
 <string>YOUR_CLIENT_KEY</string>
 <key>CFBundleURLTypes</key>
