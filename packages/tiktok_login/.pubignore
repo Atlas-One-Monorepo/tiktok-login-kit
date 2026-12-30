@@ -1,0 +1,9 @@
+# Keep the nested example independent of the development workspace.
+example/pubspec_overrides.yaml
+.dart_tool/
+build/
+coverage/
+.env
+.env.*
+pubspec.lock
+.flutter-plugins*
