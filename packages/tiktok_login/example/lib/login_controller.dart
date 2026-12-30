@@ -16,20 +16,19 @@ enum LoginPhase {
 
 final class LoginController extends ChangeNotifier {
   LoginController({
-    required ExampleConfiguration configuration,
-    TikTokLoginBackend? backend,
+    required this.configuration,
+    this.backend,
     this.initializeLogin = _initializeLogin,
     this.requestLogin = _requestLogin,
-  }) : _configuration = configuration,
-       _backend = backend;
+  });
 
   final Future<bool> Function(ExampleConfiguration) initializeLogin;
   final Future<TikTokLoginResult> Function() requestLogin;
   var _generation = 0;
   var _ready = false;
   var _disposed = false;
-  final ExampleConfiguration _configuration;
-  final TikTokLoginBackend? _backend;
+  final ExampleConfiguration configuration;
+  final TikTokLoginBackend? backend;
 
   LoginPhase phase = LoginPhase.configurationRequired;
   bool? isTikTokInstalled;
@@ -44,9 +43,9 @@ final class LoginController extends ChangeNotifier {
       !_disposed && _ready && !canCancel && phase != LoginPhase.exchanging;
 
   Future<void> initialize() async {
-    if (!_configuration.canInitialize || _backend == null || _disposed) return;
+    if (!configuration.canInitialize || backend == null || _disposed) return;
     try {
-      isTikTokInstalled = await initializeLogin(_configuration);
+      isTikTokInstalled = await initializeLogin(configuration);
       _ready = true;
       phase = LoginPhase.ready;
     } on Object {
@@ -57,7 +56,7 @@ final class LoginController extends ChangeNotifier {
   }
 
   Future<void> authorize() async {
-    final backend = _backend;
+    final backend = this.backend;
     if (!canAuthorize || backend == null) return;
     final generation = ++_generation;
     phase = LoginPhase.preparing;
