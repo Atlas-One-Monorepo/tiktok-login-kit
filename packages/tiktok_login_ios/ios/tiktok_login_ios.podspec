@@ -3,13 +3,10 @@ Pod::Spec.new do |s|
   s.version          = '1.0.0'
   s.summary          = 'iOS implementation of the tiktok_login Flutter plugin.'
   s.description      = 'Secure Flutter wrapper around the official TikTok Login Kit for iOS.'
-  s.homepage         = 'https://github.com/lleo132/tiktok_login'
+  s.homepage         = 'https://pub.dev/packages/tiktok_login_ios'
   s.license          = { :type => 'MIT', :file => '../LICENSE' }
   s.author           = { 'Leonardo Campos' => 'lleo132' }
-  s.source           = {
-    :git => 'https://github.com/lleo132/tiktok_login.git',
-    :tag => "tiktok_login_ios-v#{s.version}"
-  }
+  s.source           = { :path => '.' }
   s.source_files     = 'tiktok_login_ios/Sources/tiktok_login_ios/**/*.{swift}'
   s.resource_bundles = {
     'tiktok_login_ios_privacy' => ['tiktok_login_ios/Sources/tiktok_login_ios/PrivacyInfo.xcprivacy']

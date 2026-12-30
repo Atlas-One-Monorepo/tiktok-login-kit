@@ -289,4 +289,4 @@ No. Version 1.0.0 does not store TikTok sessions or tokens, so token revocation 
 
 ## Example
 
-The repository contains a complete [example application](https://github.com/lleo132/tiktok_login/tree/main/packages/tiktok_login/example) with initialization, normalized result handling, Android/iOS configuration placeholders, and a secure backend handoff client.
+The package includes a complete example application in the `example/` directory with initialization, normalized result handling, Android/iOS configuration placeholders, and a secure backend handoff client.
