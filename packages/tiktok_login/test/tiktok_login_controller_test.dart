@@ -53,6 +53,48 @@ void main() {
     );
   });
 
+  test(
+    'shares pending initialization and rejects a different timeout',
+    () async {
+      final gate = Completer<void>();
+      platform.loggingOperation = gate.future;
+      final first = initialize();
+      final second = initialize();
+      final conflict = expectLater(
+        controller.initialize(
+          clientKey: 'client',
+          redirectUri: Uri.parse('https://example.com/callback'),
+          authorizationTimeout: const Duration(minutes: 1),
+        ),
+        throwsA(isA<TikTokLoginException>()),
+      );
+      final early = await controller.authorize(
+        scopes: {TikTokScope.userInfoBasic},
+      );
+      expect(
+        (early as TikTokLoginFailure).error,
+        TikTokLoginError.notInitialized,
+      );
+      gate.complete();
+      await Future.wait([first, second, conflict]);
+      expect(platform.initializeCalls, 1);
+    },
+  );
+
+  test('failed initialization releases the reservation for retry', () async {
+    final gate = Completer<void>();
+    platform.loggingOperation = gate.future;
+    final calls = [initialize(), initialize()];
+    final failures = calls
+        .map((call) => expectLater(call, throwsStateError))
+        .toList();
+    gate.completeError(StateError('channel unavailable'));
+    await Future.wait(failures);
+    platform.loggingOperation = null;
+    await initialize();
+    expect(platform.initializeCalls, 1);
+  });
+
   test('forwards sorted request and maps success', () async {
     await initialize();
     final future = controller.authorize(

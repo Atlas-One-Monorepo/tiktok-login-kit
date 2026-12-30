@@ -7,6 +7,10 @@ abstract final class TikTokLogin {
   static final TikTokLoginController _controller = TikTokLoginController();
 
   /// Configures the official native SDK wrapper for this process.
+  ///
+  /// Identical calls share initialization. Changing the key, redirect or
+  /// timeout during or after initialization throws a TikTokLoginException.
+  /// Await this call before starting authorization. A failed call can be retried.
   static Future<void> initialize({
     required String clientKey,
     required Uri redirectUri,

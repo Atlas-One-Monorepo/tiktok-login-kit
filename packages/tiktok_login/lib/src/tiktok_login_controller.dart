@@ -40,6 +40,7 @@ final class TikTokLoginController {
   final bool _debugBuild;
 
   LoginConfiguration? _configuration;
+  ({LoginConfiguration config, Future<void> done})? _initializing;
   _PendingAuthorization? _pending;
   var _nextGeneration = 0;
   var _logsRequested = false;
@@ -54,9 +55,11 @@ final class TikTokLoginController {
       redirectUri: redirectUri,
       authorizationTimeout: authorizationTimeout,
     );
-    final current = _configuration;
+    final pending = _initializing;
+    final current = _configuration ?? pending?.config;
     if (current != null) {
       if (current == next) {
+        if (pending != null) await pending.done;
         return;
       }
       throw const TikTokLoginException(
@@ -65,6 +68,17 @@ final class TikTokLoginController {
       );
     }
 
+    // Reserve before calling any platform code, including synchronous callbacks.
+    final done = Future<void>.microtask(() => _initializePlatform(next));
+    _initializing = (config: next, done: done);
+    try {
+      await done;
+    } finally {
+      _initializing = null;
+    }
+  }
+
+  Future<void> _initializePlatform(LoginConfiguration next) async {
     final platform = _platformProvider();
     await platform.setDebugLoggingEnabled(_debugBuild && _logsRequested);
     await platform.initialize(
