@@ -81,4 +81,4 @@ dart run melos run test
 ./tool/generate_pigeon.sh
 ```
 
-Publication is intentionally manual and follows platform interface, Android/iOS, then app-facing package.
+Follow the [release checklist](CONTRIBUTING.md#preparing-a-release) to stage the standalone packages for manual publication.
