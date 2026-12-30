@@ -48,6 +48,9 @@ jobs:
         working-directory: packages/tiktok_login
 
   android:
+    strategy:
+      matrix:
+        flutter: ['3.44.0', '3.44.8']
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -58,14 +61,15 @@ jobs:
           java-version: 17
       - uses: subosito/flutter-action@e938fdf56512cc96ef2f93601a5a40bde3801046 # v2.19.0
         with:
-          flutter-version: 3.44.0
+          flutter-version: ${{ matrix.flutter }}
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: ./gradlew :tiktok_login_android:testDebugUnitTest :tiktok_login_android:lintDebug --dependency-verification strict --no-daemon
-        working-directory: packages/tiktok_login/example/android
       - run: flutter build apk --debug
         working-directory: packages/tiktok_login/example
+      - run: ./gradlew :tiktok_login_android:testDebugUnitTest :tiktok_login_android:lintDebug :app:processReleaseMainManifest --dependency-verification strict --no-daemon
+        working-directory: packages/tiktok_login/example/android
+      - run: python3 tool/check_example_links.py packages/tiktok_login/example/build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml
 
   ios:
     runs-on: macos-latest

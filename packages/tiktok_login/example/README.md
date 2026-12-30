@@ -2,6 +2,8 @@
 
 The example initializes Login Kit, creates a one-time backend attempt, authorizes with TikTok, and hands the code plus PKCE verifier directly to the backend without displaying or logging either value.
 
+The Android example verifies dependencies for Flutter 3.44.0 and 3.44.8. Use one of these SDKs or review and regenerate Gradle verification metadata for your toolchain. Run `flutter build apk --debug` once to generate the Gradle wrapper.
+
 The example targets iOS 15 or newer to support current Xcode versions.
 
 Run with matching identifiers from TikTok Developer Center:
