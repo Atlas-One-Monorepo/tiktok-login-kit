@@ -38,7 +38,7 @@ switch (result) {
 }
 ```
 
-Send `exchangeData` immediately to your own HTTPS backend. Do not print, serialize, persist, or display it. See [the backend handoff contract](docs/backend-handoff.md).
+Send `exchangeData` immediately to your own HTTPS backend. Do not print, serialize, persist, or display it. See [the backend integration guide](packages/tiktok_login/README.md#backend-exchange).
 
 ## Platform setup
 
@@ -79,4 +79,4 @@ dart run melos run test
 ./tool/generate_pigeon.sh
 ```
 
-The approved design and executable plans are under `docs/superpowers`. Publication is intentionally manual and follows platform interface, Android/iOS, then app-facing package.
+Publication is intentionally manual and follows platform interface, Android/iOS, then app-facing package.

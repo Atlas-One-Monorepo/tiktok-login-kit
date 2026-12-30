@@ -217,7 +217,7 @@ The mobile app cannot safely hold a TikTok client secret. A recommended handoff 
 4. The backend atomically consumes the attempt and exchanges the code using trusted client configuration.
 5. The backend stores access and refresh tokens and returns only your application's own session result.
 
-Bind attempts to the current app session, expire them no later than the client authorization timeout, rate-limit both endpoints, set `Cache-Control: no-store`, and redact request bodies from proxy/APM logs. Never accept a client secret or redirect URI from the mobile request. See the repository's [backend handoff contract](https://github.com/lleo132/tiktok_login/blob/main/docs/backend-handoff.md) and TikTok's [token management guide](https://developers.tiktok.com/doc/login-kit-manage-user-access-tokens).
+Bind attempts to the current app session, expire them no later than the client authorization timeout, rate-limit both endpoints, set `Cache-Control: no-store`, and redact request bodies from proxy/APM logs. Never accept a client secret or redirect URI from the mobile request. See TikTok's [token management guide](https://developers.tiktok.com/doc/login-kit-manage-user-access-tokens).
 
 ## Results and errors
 
