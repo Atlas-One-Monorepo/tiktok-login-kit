@@ -361,9 +361,31 @@ final class TikTokLoginHostApiImplTests: XCTestCase {
     XCTAssertEqual(results.first?.error, .platform)
   }
 
-  private func makeHost(adapter: FakeSdkAdapter) -> TikTokLoginHostApiImpl {
+  func testLoggingIsOptInAndUsesOnlyFixedLifecycleEvents() throws {
+    var events: [String] = []
+    let host = makeHost(adapter: FakeSdkAdapter(), logger: { events.append($0) })
+    let request = makeRequest(state: "secret")
+    try host.initialize(configuration: request.configuration)
+    XCTAssertTrue(events.isEmpty)
+    try host.setDebugLoggingEnabled(enabled: true)
+    host.authorize(request: request) { _ in }
+    XCTAssertTrue(try host.cancelAuthorization())
+    try host.setDebugLoggingEnabled(enabled: false)
+    try host.initialize(configuration: request.configuration)
+    #if DEBUG
+      XCTAssertEqual(events, ["authorize:started", "cancel:application"])
+    #else
+      XCTAssertTrue(events.isEmpty)
+    #endif
+  }
+
+  private func makeHost(
+    adapter: FakeSdkAdapter,
+    logger: @escaping (String) -> Void = { _ in }
+  ) -> TikTokLoginHostApiImpl {
     TikTokLoginHostApiImpl(
       sdk: adapter,
+      logger: logger,
       infoDictionaryProvider: {
         [
           "TikTokClientKey": "client",

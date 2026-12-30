@@ -378,7 +378,9 @@ class TikTokLoginHostApiImplTest {
         host.initialize(configuration())
         host.authorize(request(), {})
 
-        assertTrue(events.isNotEmpty())
+        host.setDebugLoggingEnabled(false)
+        host.initialize(configuration())
+        assertEquals(listOf("initialize:accepted", "authorize:started", "authorize:platform"), events)
         assertTrue(events.none { it.contains("state") || it.contains("AAAA") })
     }
 

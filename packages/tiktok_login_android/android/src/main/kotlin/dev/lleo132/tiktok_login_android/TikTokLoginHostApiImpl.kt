@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import java.util.concurrent.CountDownLatch
 
 internal fun interface DebugLogger {
@@ -72,7 +73,7 @@ internal class TikTokLoginHostApiImpl(
     private val adapter: TikTokSdkAdapter = DefaultTikTokSdkAdapter(),
     private val verifier: PkceVerifier = PkceVerifier(),
     private val dispatcher: MainThreadDispatcher = AndroidMainThreadDispatcher(),
-    private val logger: DebugLogger = DebugLogger { },
+    private val logger: DebugLogger = DebugLogger { Log.d("TikTokLogin", it) },
     private val isDebugBuild: () -> Boolean = { BuildConfig.DEBUG },
 ) : TikTokLoginPluginHost {
     private var applicationContext: Context? = context.applicationContext ?: context
@@ -260,7 +261,6 @@ internal class TikTokLoginHostApiImpl(
         log(
             "authorize",
             result.error?.name?.lowercase() ?: result.status.name.lowercase(),
-            result.diagnosticId,
         )
     }
 
@@ -283,11 +283,9 @@ internal class TikTokLoginHostApiImpl(
         message = Sanitizer.message("Authorization cancelled."),
     )
 
-    private fun log(phase: String, category: String, diagnosticId: String? = null) {
+    private fun log(phase: String, category: String) {
         if (isDebugBuild() && debugLoggingEnabled) {
-            val safeDiagnostic = Sanitizer.diagnostic(diagnosticId)
-            val suffix = safeDiagnostic?.let { ":$it" } ?: ""
-            logger.log("$phase:$category$suffix")
+            logger.log("$phase:$category")
         }
     }
 

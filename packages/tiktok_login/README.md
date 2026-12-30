@@ -213,7 +213,7 @@ Other API operations:
 final installed = await TikTokLogin.isTikTokInstalled();
 final cancelled = await TikTokLogin.cancelAuthorization();
 
-// Effective only in debug builds. Sensitive values are never logged.
+// Debug builds only. Emits fixed lifecycle events under TikTokLogin.
 TikTokLogin.enableLogs(true);
 ```
 

@@ -3,14 +3,17 @@ import Foundation
 final class TikTokLoginHostApiImpl: TikTokLoginHostApi {
   init(
     sdk: TikTokSdkAdapterProtocol = OfficialTikTokSdkAdapter(),
+    logger: @escaping (String) -> Void = { NSLog("TikTokLogin %@", $0) },
     infoDictionaryProvider: @escaping () -> [String: Any] = {
       Bundle.main.infoDictionary ?? [:]
     }
   ) {
     self.sdk = sdk
+    self.logger = logger
     self.infoDictionaryProvider = infoDictionaryProvider
   }
 
+  private let logger: (String) -> Void
   private let sdk: TikTokSdkAdapterProtocol
   private let infoDictionaryProvider: () -> [String: Any]
   private var configuration: LoginConfiguration?
@@ -32,6 +35,7 @@ final class TikTokLoginHostApiImpl: TikTokLoginHostApi {
       )
     }
     configuration = validated
+    log("initialize:accepted")
   }
 
   func authorize(
@@ -72,6 +76,7 @@ final class TikTokLoginHostApiImpl: TikTokLoginHostApi {
       completion: completion
     )
     pending = operation
+    log("authorize:started")
     let started = sdkRequest.send { [weak self, weak operation] response in
       let finish = {
         guard let self, let operation else { return }
@@ -84,6 +89,7 @@ final class TikTokLoginHostApiImpl: TikTokLoginHostApi {
       }
     }
     if !started, takePending(operation) != nil {
+      log("authorize:platform")
       completion(.success(ResponseMapper.platformFailure()))
     }
   }
@@ -92,6 +98,7 @@ final class TikTokLoginHostApiImpl: TikTokLoginHostApi {
     precondition(Thread.isMainThread)
     guard let operation = pending else { return false }
     pending = nil
+    log("cancel:application")
     operation.completion(
       .success(NativeAuthorizationResult(status: .cancelled, grantedScopes: []))
     )
@@ -109,6 +116,12 @@ final class TikTokLoginHostApiImpl: TikTokLoginHostApi {
       loggingEnabled = enabled
     #else
       loggingEnabled = false
+    #endif
+  }
+
+  private func log(_ event: String) {
+    #if DEBUG
+      if loggingEnabled { logger(event) }
     #endif
   }
 
@@ -159,6 +172,11 @@ final class TikTokLoginHostApiImpl: TikTokLoginHostApi {
     with result: NativeAuthorizationResult
   ) {
     guard takePending(operation) != nil else { return }
+    switch result.status {
+    case .success: log("authorize:success")
+    case .failure: log("authorize:failure")
+    case .cancelled: log("authorize:cancelled")
+    }
     operation.completion(.success(result))
   }
 
