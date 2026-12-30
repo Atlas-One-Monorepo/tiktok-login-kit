@@ -2,6 +2,8 @@
 
 The example initializes Login Kit, creates a one-time backend attempt, authorizes with TikTok, and hands the code plus PKCE verifier directly to the backend without displaying or logging either value.
 
+The example targets iOS 15 or newer to support current Xcode versions.
+
 Run with matching identifiers from TikTok Developer Center:
 
 ```sh
@@ -11,4 +13,4 @@ flutter run \
   --dart-define=BACKEND_BASE_URL=https://api.example.com/
 ```
 
-The example already declares TikTok's official Maven repository. Replace the non-production native placeholders in Android Gradle configuration and `ios/Flutter/TikTokLogin.example.xcconfig`. Configure the matching App Link/Universal Link files on your HTTPS domain. See [Backend exchange](https://pub.dev/packages/tiktok_login#backend-exchange) for the integration guidelines.
+The example already declares TikTok's official Maven repository. Replace the non-production native placeholders in Android Gradle configuration and `ios/Flutter/TikTokLogin.example.xcconfig`. Configure the matching App Link/Universal Link files on your HTTPS domain. See [Backend exchange](https://pub.dev/packages/tiktok_login#backend-exchange) for the backend API contract.
