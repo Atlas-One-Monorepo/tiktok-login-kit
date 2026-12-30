@@ -4,7 +4,7 @@ The example initializes Login Kit, creates a one-time backend attempt, authorize
 
 The Android example verifies dependencies for Flutter 3.44.0 and 3.44.8. Use one of these SDKs or review and regenerate Gradle verification metadata for your toolchain. Run `flutter build apk --debug` once to generate the Gradle wrapper.
 
-The example targets iOS 15 or newer to support current Xcode versions.
+The example targets iOS 15 or newer. Use Flutter 3.44.8 with Xcode 27.1 for simulator builds. Flutter 3.44.0 passes both architectures to a single `lipo -verify_arch` call, which fails with this toolchain.
 
 Without all three valid settings, the app opens with sign-in disabled. Both URLs must be HTTPS with no credentials, query or fragment.
 
