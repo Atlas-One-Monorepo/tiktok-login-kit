@@ -16,27 +16,39 @@ jobs:
   dart:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: bash tool/install_ci_flutter.sh "3.44.0"
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: actions
+          build-mode: none
       - run: flutter pub get
       - run: dart run tool/redact_pigeon_output.dart --self-test
       - run: ./tool/generate_pigeon.sh
       - run: dart run tool/redact_pigeon_output.dart --check
       - run: |
-          ! rg -n \
+          status=0
+          grep -En \
             '(toString|description).*(clientKey|redirectUri|authorizationCode|codeVerifier|state)|exception\.toString|getStackTraceString|Thread\.callStackSymbols|Stacktrace:' \
             packages/tiktok_login_android/lib/src/messages.g.dart \
             packages/tiktok_login_ios/lib/src/messages.g.dart \
             packages/tiktok_login_android/android/src/main/kotlin/dev/lleo132/tiktok_login_android/Messages.g.kt \
-            packages/tiktok_login_ios/ios/tiktok_login_ios/Sources/tiktok_login_ios/Messages.g.swift
+            packages/tiktok_login_ios/ios/tiktok_login_ios/Sources/tiktok_login_ios/Messages.g.swift || status=$?
+          test "$status" -eq 1
       - run: git diff --exit-code
       - run: dart format --set-exit-if-changed .
       - run: dart analyze --fatal-infos --fatal-warnings
       - run: dart run melos run test
       - run: python3 tool/stage_release.py --check
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: '/language:actions'
 
   android:
     strategy:
@@ -44,6 +56,9 @@ jobs:
         flutter: ['3.44.0', '3.44.8']
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,21 +69,40 @@ jobs:
           java-version: 17
       - run: bash tool/install_ci_flutter.sh "${{ matrix.flutter }}"
       - run: flutter pub get
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: matrix.flutter == '3.44.8'
+        with:
+          languages: java-kotlin
+          build-mode: manual
       - run: flutter build apk --debug
         working-directory: packages/tiktok_login/example
       - run: ./gradlew :tiktok_login_android:testDebugUnitTest :tiktok_login_android:lintDebug :app:processReleaseMainManifest --dependency-verification strict --no-daemon
         working-directory: packages/tiktok_login/example/android
       - run: python3 tool/check_example_links.py packages/tiktok_login/example/build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: matrix.flutter == '3.44.8'
+        with:
+          category: '/language:java-kotlin'
 
   ios:
     runs-on: macos-latest
     timeout-minutes: 40
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: bash tool/install_ci_flutter.sh "3.44.8"
       - run: flutter pub get
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: swift
+          build-mode: manual
       - run: ./tool/run_ios_native_tests.sh
       - run: flutter build ios --simulator --debug
         working-directory: packages/tiktok_login/example
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: '/language:swift'
